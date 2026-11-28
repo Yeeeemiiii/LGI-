@@ -344,7 +344,7 @@ export const team = [
   {
     cover: "./images/y.webp",
     name: "Yẹmí",
-    work: "Head of Media & IT Team Lead, German Language Instructor",
+    work: "Head of Media & IT Team Lead, Language Instructor",
     email: "yemi@lgifoundation.org",
     department: ["Operations", "Leadership", "Instructors"]
   },
