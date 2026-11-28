@@ -1,0 +1,121 @@
+rules_version = '2';
+
+// LGI student/tutor portal (Firebase project: lgi-portal, EU).
+// Roles are custom claims (admin | tutor | student) set ONLY by server code.
+// Clients can never write students, enrollments, classes membership, counters
+// or answer keys: those are written by Cloud Functions / the Admin SDK, which
+// bypass these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function role() { return signedIn() ? request.auth.token.get('role', null) : null; }
+    function isAdmin() { return role() == 'admin'; }
+    function isTutor() { return role() == 'tutor'; }
+    function isStudent() { return role() == 'student'; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // ---------- students (profile) ----------
+    // tutorUids is maintained server-side: the tutors of the student's classes.
+    match /students/{uid} {
+      allow read: if isAdmin()
+                  || (isStudent() && isOwner(uid))
+                  || (isTutor() && request.auth.uid in resource.data.tutorUids);
+      allow write: if false;
+
+      // Every enrollment (active AND completed), so earlier levels stay visible.
+      match /enrollments/{enrollmentId} {
+        allow read: if isAdmin()
+                    || (isStudent() && isOwner(uid))
+                    || (isTutor() && resource.data.tutorUid == request.auth.uid);
+        allow write: if false;
+
+        match /results/{resultId} {
+          allow read: if isAdmin()
+                      || (isStudent() && isOwner(uid))
+                      || (isTutor() && get(/databases/$(database)/documents/students/$(uid)/enrollments/$(enrollmentId)).data.tutorUid == request.auth.uid);
+
+          // Only the tutor of this enrollment may record manual marks.
+          allow create, update: if isTutor()
+              && get(/databases/$(database)/documents/students/$(uid)/enrollments/$(enrollmentId)).data.tutorUid == request.auth.uid
+              && request.resource.data.source == 'manual'
+              && request.resource.data.markedBy == request.auth.uid
+              && request.resource.data.keys().hasOnly(['source','markedBy','title','score','maxScore','feedback','updatedAt'])
+              && request.resource.data.score is number
+              && request.resource.data.maxScore is number
+              && request.resource.data.score >= 0
+              && request.resource.data.score <= request.resource.data.maxScore
+              && (!('feedback' in request.resource.data)
+                  || (request.resource.data.feedback is string && request.resource.data.feedback.size() <= 2000))
+              // auto-marked results are written by the server only
+              && (request.method == 'create' || resource.data.source == 'manual');
+          allow delete: if false;
+        }
+      }
+    }
+
+    // Guardian contact for minors: admin only (not even the student or tutor).
+    match /studentPrivate/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---------- classes ----------
+    match /classes/{classId} {
+      allow read: if isAdmin() || (isTutor() && resource.data.tutorUid == request.auth.uid);
+      allow write: if isAdmin();
+
+      // members/{studentUid}: written by the server when an enrollment starts;
+      // active is set to false when the student completes the level (history stays readable via enrollments/results).
+      match /members/{studentUid} {
+        allow read: if isAdmin()
+                    || (isStudent() && isOwner(studentUid))
+                    || (isTutor() && get(/databases/$(database)/documents/classes/$(classId)).data.tutorUid == request.auth.uid);
+        allow write: if false;
+      }
+    }
+
+    // ---------- tests ----------
+    // Questions only. The answer key lives in testKeys, which no client can read.
+    match /tests/{testId} {
+      allow read: if isAdmin()
+                  || (isTutor() && get(/databases/$(database)/documents/classes/$(resource.data.classId)).data.tutorUid == request.auth.uid)
+                  || (isStudent() && resource.data.published == true
+                      && get(/databases/$(database)/documents/classes/$(resource.data.classId)/members/$(request.auth.uid)).data.active == true);
+      allow write: if isAdmin();
+    }
+    match /testKeys/{testId} {
+      allow read, write: if false;
+    }
+
+    // ---------- submissions (student answers; marked by a Cloud Function) ----------
+    match /submissions/{submissionId} {
+      allow read: if isAdmin()
+                  || (isStudent() && resource.data.studentUid == request.auth.uid)
+                  || (isTutor() && get(/databases/$(database)/documents/classes/$(resource.data.classId)).data.tutorUid == request.auth.uid);
+
+      allow create: if isStudent()
+          && request.resource.data.studentUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['studentUid','testId','classId','answers','submittedAt'])
+          && request.resource.data.answers is map
+          && request.resource.data.submittedAt == request.time
+          && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)/members/$(request.auth.uid)).data.active == true;
+      allow update, delete: if false;
+    }
+
+    // ---------- registrations (Enroll form, approval workflow) ----------
+    match /registrations/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---------- counters ----------
+    match /counters/{doc} {
+      allow read, write: if false;
+    }
+
+    // Everything else is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
