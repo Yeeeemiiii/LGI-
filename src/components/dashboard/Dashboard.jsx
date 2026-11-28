@@ -1,171 +1,77 @@
 import React, { useState } from 'react'
-//import Back from '../common/back/Back'
+import { Link } from 'react-router-dom'
 import './dashboard.css'
 import { usePortalAuth } from '../auth/PortalAuthContext'
+import StudentPanels from './StudentPanels'
+import TutorPanels from './TutorPanels'
+
+// One shell, different menu and content per role (the role comes from the sign-in token).
+const MENUS = {
+  student: [
+    { id: 'levels', label: 'My Levels', icon: 'fa fa-layer-group' },
+    { id: 'grades', label: 'Grades & Feedback', icon: 'fa fa-graduation-cap' },
+    { id: 'certificates', label: 'Certificates', icon: 'fa fa-certificate' },
+    { id: 'help', label: 'Contact LGI', icon: 'fa fa-paper-plane' },
+  ],
+  tutor: [
+    { id: 'students', label: 'My Students', icon: 'fa fa-users' },
+    { id: 'classes', label: 'My Classes', icon: 'fa fa-chalkboard-teacher' },
+    { id: 'help', label: 'Contact LGI', icon: 'fa fa-paper-plane' },
+  ],
+  admin: [
+    { id: 'home', label: 'Overview', icon: 'fa fa-home' },
+  ],
+}
+
+const Help = () => (
+  <div>
+    <h2>Contact LGI</h2>
+    <p style={{ color: '#666' }}>
+      For questions about your account, classes or marks, please write to{' '}
+      <a href="mailto:info@lgifoundation.org">info@lgifoundation.org</a> or use the <Link to="/contact">contact page</Link>.
+    </p>
+  </div>
+)
 
 const Dashboard = () => {
-  const { userId, role, logout } = usePortalAuth()
-  const [activeTab, setActiveTab] = useState('certificates')
-
-  const [message, setMessage] = useState('')
-  const [sentSuccess, setSentSuccess] = useState(false)
-
-  const handleSendMessage = (e) => {
-    e.preventDefault()
-    if (message.trim()) {
-      setSentSuccess(true)
-      setMessage('')
-      setTimeout(() => setSentSuccess(false), 4000)
-    }
-  }
+  const { user, userId, role, logout } = usePortalAuth()
+  const menu = MENUS[role] || []
+  const [activeTab, setActiveTab] = useState(menu[0] ? menu[0].id : '')
 
   return (
-    <>
-      {/**<Back title="Student Dashboard" cover="/images/dashboard.webp" />*/}
-      <section className="dashboard-page padding">
-        <div className="container dashboard-container">
+    <section className="dashboard-page padding">
+      <div className="container dashboard-container">
 
-          {/* --- SIDEBAR MENU --- */}
-          <div className="dashboard-sidebar shadow">
-            <div className="student-profile">
-              <h3>{userId}</h3>
-              <p style={{ textTransform: 'capitalize' }}>{role}</p>
-            </div>
-            <div className="sidebar-menu">
-              <button className={`sidebar-btn ${activeTab === 'certificates' ? 'active' : ''}`} onClick={() => setActiveTab('certificates')}>
-                <i className="fa fa-certificate"></i> Certificates
-              </button>
-              <button className={`sidebar-btn ${activeTab === 'assignments' ? 'active' : ''}`} onClick={() => setActiveTab('assignments')}>
-                <i className="fa fa-book-open"></i> Assignments
-              </button>
-              <button className={`sidebar-btn ${activeTab === 'grades' ? 'active' : ''}`} onClick={() => setActiveTab('grades')}>
-                <i className="fa fa-graduation-cap"></i> Grades & Feedback
-              </button>
-              <button className={`sidebar-btn ${activeTab === 'messages' ? 'active' : ''}`} onClick={() => setActiveTab('messages')}>
-                <i className="fa fa-paper-plane"></i> Message Admin
-              </button>
-
-
-              {/* Logout Button */}
-              <button className="sidebar-btn" onClick={logout} style={{ color: '#be3526', marginTop: '20px', borderTop: '1px solid #eee', borderRadius: '0', paddingTop: '20px' }}>
-                <i className="fa fa-sign-out-alt"></i> Logout
-              </button>
-            </div>
+        <div className="dashboard-sidebar shadow">
+          <div className="student-profile">
+            <h3>{userId}</h3>
+            <p style={{ textTransform: 'capitalize' }}>{role}</p>
           </div>
-
-          {/* --- MAIN CONTENT WINDOW --- */}
-          <div className="dashboard-content shadow">
-
-            {/* CERTIFICATES */}
-            {activeTab === 'certificates' && (
-              <div>
-                <h2>Course Certificates</h2>
-                <p style={{ color: '#666', marginBottom: '15px' }}>Download your verified certificates for completed language programs below.</p>
-                <table className="dash-table">
-                  <thead>
-                    <tr>
-                      <th>Course Pathway</th>
-                      <th>Completion Date</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>German A1 Intensive Group Course</td>
-                      <td>June 18, 2026</td>
-                      <td className="download-btn"><i className="fa fa-download"></i> Download PDF</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* ASSIGNMENTS */}
-            {activeTab === 'assignments' && (
-              <div>
-                <h2>Assignment History</h2>
-                <table className="dash-table">
-                  <thead>
-                    <tr>
-                      <th>Task Title</th>
-                      <th>Submission Deadline</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>German A1 Phonetics & Vocabulary Video</td>
-                      <td>May 10, 2026</td>
-                      <td><span className="status-badge passed">Submitted</span></td>
-                    </tr>
-                    <tr>
-                      <td>German A1 Written Grammar Task</td>
-                      <td>June 02, 2026</td>
-                      <td><span className="status-badge passed">Submitted</span></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* GRADES & FEEDBACK */}
-            {activeTab === 'grades' && (
-              <div>
-                <h2>Grades & Performance</h2>
-                <table className="dash-table">
-                  <thead>
-                    <tr>
-                      <th>Module Title</th>
-                      <th>Grade</th>
-                      <th>Instructor Feedback</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>A1 Oral Communication Exam</td>
-                      <td style={{ fontWeight: 'bold', color: '#1ba415' }}>A (92%)</td>
-                      <td>Excellent pacing and crisp phonetic accents. Great job!</td>
-                    </tr>
-                    <tr>
-                      <td>A1 Comprehensive Written Test</td>
-                      <td style={{ fontWeight: 'bold', color: '#1ba415' }}>B+ (86%)</td>
-                      <td>Good structural knowledge. Watch out for secondary case noun endings.</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* MESSAGES */}
-            {activeTab === 'messages' && (
-              <div>
-                <h2>Contact Administrator</h2>
-                <p style={{ color: '#666', marginBottom: '20px' }}>Have any portal platform execution questions, billing disputes, or resource requests? Send an instant administrative ticket below.</p>
-
-                {sentSuccess && (
-                  <div style={{ backgroundColor: 'rgba(70, 145, 71, 0.1)', color: '#1ba415', padding: '12px', borderRadius: '5px', marginBottom: '20px', fontWeight: '600' }}>
-                    <i className="fa fa-check-circle"></i> Message dispatched successfully to the LGI Support Desk!
-                  </div>
-                )}
-
-                <form onSubmit={handleSendMessage}>
-                  <textarea
-                    rows="6"
-                    placeholder="Type your message description here..."
-                    style={{ border: '1px solid #ddd', padding: '15px', width: '100%', outline: 'none', borderRadius: '5px' }}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    required
-                  ></textarea>
-                  <button type="submit" className="primary-btn" style={{ marginTop: '15px', background: '#be3526', color: '#fff' }}>SEND MESSAGE</button>
-                </form>
-              </div>
-            )}
-
+          <div className="sidebar-menu">
+            {menu.map((m) => (
+              <button key={m.id} className={`sidebar-btn ${activeTab === m.id ? 'active' : ''}`} onClick={() => setActiveTab(m.id)}>
+                <i className={m.icon}></i> {m.label}
+              </button>
+            ))}
+            <button className="sidebar-btn" onClick={logout} style={{ color: '#be3526', marginTop: '20px', borderTop: '1px solid #eee', borderRadius: '0', paddingTop: '20px' }}>
+              <i className="fa fa-sign-out-alt"></i> Logout
+            </button>
           </div>
         </div>
-      </section>
-    </>
+
+        <div className="dashboard-content shadow">
+          {activeTab === 'help' && <Help />}
+          {role === 'student' && activeTab !== 'help' && <StudentPanels tab={activeTab} uid={user.uid} />}
+          {role === 'tutor' && activeTab !== 'help' && <TutorPanels tab={activeTab} uid={user.uid} />}
+          {role === 'admin' && (
+            <div>
+              <h2>Admin</h2>
+              <p style={{ color: '#666' }}>Admin tools (registrations, classes, tests) are not built yet.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }
 
