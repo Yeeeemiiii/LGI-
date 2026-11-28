@@ -1,8 +1,10 @@
 import React, { useState } from 'react'
 //import Back from '../common/back/Back'
 import './dashboard.css'
+import { usePortalAuth } from '../auth/PortalAuthContext'
 
 const Dashboard = () => {
+  const { userId, role, logout } = usePortalAuth()
   const [activeTab, setActiveTab] = useState('certificates')
 
   const [message, setMessage] = useState('')
@@ -26,8 +28,8 @@ const Dashboard = () => {
           {/* --- SIDEBAR MENU --- */}
           <div className="dashboard-sidebar shadow">
             <div className="student-profile">
-              <h3>Opeyemi Abdulrahman</h3>
-              <p>ID: LGI-2026-0942</p>
+              <h3>{userId}</h3>
+              <p style={{ textTransform: 'capitalize' }}>{role}</p>
             </div>
             <div className="sidebar-menu">
               <button className={`sidebar-btn ${activeTab === 'certificates' ? 'active' : ''}`} onClick={() => setActiveTab('certificates')}>
@@ -45,7 +47,7 @@ const Dashboard = () => {
 
 
               {/* Logout Button */}
-              <button className="sidebar-btn" onClick={() => window.location.href = '/'} style={{ color: '#be3526', marginTop: '20px', borderTop: '1px solid #eee', borderRadius: '0', paddingTop: '20px' }}>
+              <button className="sidebar-btn" onClick={logout} style={{ color: '#be3526', marginTop: '20px', borderTop: '1px solid #eee', borderRadius: '0', paddingTop: '20px' }}>
                 <i className="fa fa-sign-out-alt"></i> Logout
               </button>
             </div>

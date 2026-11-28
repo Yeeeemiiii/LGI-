@@ -19,6 +19,8 @@ import Footer from './components/footer/Footer';
 import Library from './components/library/Library';
 import Login from './components/auth/Login';
 import Dashboard from './components/dashboard/Dashboard';
+import { PortalAuthProvider } from './components/auth/PortalAuthContext';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 import AdminBlog from './components/admin/AdminBlog';
 import SingleBlog from './components/blog/SingleBlog'
 import Feedback from './components/feedback/Feedback'
@@ -48,6 +50,7 @@ const LowercasePath = () => {
 const App = () => {
   return (
     <>
+      <PortalAuthProvider>
       <Router>
         <ScrollToTop />
         <LowercasePath />
@@ -71,7 +74,7 @@ const App = () => {
           <Route path='/library' element={<Library />} />
           <Route path='/feedback' element={<Feedback />} />
           <Route path='/login' element={<Login />} />
-          <Route path='/dashboard' element={<Dashboard />} />
+          <Route path='/dashboard' element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path='/admin-blog' element={<AdminBlog />} />
           {/* You can add more routes for other pages here */}
           {/* <Route path='/about' element={<h1>About Us</h1>} /> */}
@@ -84,6 +87,7 @@ const App = () => {
         <Footer />
         <CookieConsent />
       </Router>
+      </PortalAuthProvider>
     </>
   )
 }
