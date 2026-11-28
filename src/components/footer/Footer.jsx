@@ -1,10 +1,27 @@
-import React from "react"
-import { blog } from "../../dummydata"
+import React, { useState, useEffect } from "react"
+import { collection, getDocs } from "firebase/firestore"
+import { db } from "../../firebase"
+import { blog as fallbackData } from "../../dummydata"
 import "./footer.css"
 import { Link, useLocation } from 'react-router-dom';
 
 const Footer = () => {
   const location = useLocation();
+  // Start with the static posts, then swap in the newest live posts from Firebase
+  const [posts, setPosts] = useState(fallbackData);
+
+  useEffect(() => {
+    const fetchPosts = async () => {
+      try {
+        const snapshot = await getDocs(collection(db, "lgi-blog-posts"));
+        const live = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        setPosts([...live.reverse(), ...fallbackData]);
+      } catch (error) {
+        console.error("Failed to load footer posts", error);
+      }
+    };
+    fetchPosts();
+  }, []);
 
   //Hide the footer on these specific pages
   if (location.pathname === '/login' || location.pathname === '/dashboard' || location.pathname === '/admin-blog') {
@@ -61,23 +78,29 @@ const Footer = () => {
           </div>
           <div className='box'>
             <h3>Recent Post</h3>
-            {blog.slice(0, 3).map((val) => (
-              <div className='items flexSB' key={val.id}>
-                <div className='img'>
-                  <img src={val.cover} alt='' />
+            {posts.slice(0, 3).map((val) => (
+              <Link
+                to={`/blog/${val.id}`}
+                key={val.id}
+                style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+              >
+                <div className='items flexSB'>
+                  <div className='img'>
+                    <img src={val.cover} alt='' />
+                  </div>
+                  <div className='text'>
+                    <span>
+                      <i className='fa fa-calendar-alt'></i>
+                      <label htmlFor=''>{val.date}</label>
+                    </span>
+                    <span>
+                      <i className='fa fa-user'></i>
+                      <label htmlFor=''>{val.type}</label>
+                    </span>
+                    <h4>{val.title.slice(0, 40)}...</h4>
+                  </div>
                 </div>
-                <div className='text'>
-                  <span>
-                    <i className='fa fa-calendar-alt'></i>
-                    <label htmlFor=''>{val.date}</label>
-                  </span>
-                  <span>
-                    <i className='fa fa-user'></i>
-                    <label htmlFor=''>{val.type}</label>
-                  </span>
-                  <h4>{val.title.slice(0, 40)}...</h4>
-                </div>
-              </div>
+              </Link>
             ))}
           </div>
           <div className='box last'>
