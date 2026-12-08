@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGI Penpal: five-language font test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&family=Noto+Sans+SC:wght@400;700&family=Caveat:wght@400..700&family=Kalam:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --red:#be3526; --green:#469147; --bg:#f8f8f8; --text:#333; --muted:#555; --border:#eee; --paper:#fffaf0; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Nunito Sans",sans-serif; background:var(--bg); color:var(--text); padding:32px 16px 80px; }
+  .wrap { max-width:1000px; margin:auto; }
+  h1 { font-size:30px; margin-bottom:6px; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:1px; color:var(--red); margin:34px 0 12px; font-weight:700; }
+  p.lead { font-size:16px; line-height:26px; color:var(--muted); margin-bottom:8px; }
+  .card { background:#fff; border-radius:8px; border-top:5px solid rgba(70,145,71,1); box-shadow:0 5px 25px -2px rgba(0,0,0,.09); padding:22px; margin-bottom:18px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { border-bottom:1px solid var(--border); padding:10px 8px; text-align:left; vertical-align:top; }
+  th { font-weight:700; }
+  .ok { color:#2e7d32; font-weight:700; }
+  .bad { color:var(--red); font-weight:700; }
+  .warn { color:#b26a00; font-weight:700; }
+  .miss { font-family:monospace; font-size:14px; color:var(--red); }
+  .row { display:grid; grid-template-columns:150px 1fr; gap:14px; padding:12px 0; border-bottom:1px solid var(--border); }
+  .row:last-child { border-bottom:none; }
+  .fname { font-size:13px; color:var(--muted); line-height:20px; }
+  .sample { font-size:20px; line-height:32px; }
+  .paper { background:var(--paper); border:1px solid #f0e6d2; border-radius:8px; padding:20px; }
+  .banner { background:#fff3cd; color:#856404; border-radius:8px; padding:14px 16px; margin-bottom:18px; display:none; font-size:15px; line-height:24px; }
+  .hand-greeting { font-size:30px; line-height:40px; }
+  .long { font-size:18px; line-height:30px; }
+  @media (max-width:640px){ .row { grid-template-columns:1fr; gap:4px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Penpal font test: German, French, Yoruba, Chinese (Simplified), English</h1>
+  <p class="lead">This page loads Nunito Sans (the LGI font), Noto Sans SC, Caveat and Kalam from Google Fonts, then checks in your browser which characters each font really contains. A character that a font lacks is drawn by a different fallback font, which looks wrong in a letter.</p>
+  <div id="banner" class="banner"></div>
+
+  <h2>Summary: does the font contain every character of the sample?</h2>
+  <div class="card"><table id="summary"><thead><tr><th>Font</th><th>English</th><th>German</th><th>French</th><th>Yoruba</th><th>Chinese (zh-Hans)</th></tr></thead><tbody></tbody></table>
+    <p class="lead" style="margin-top:12px;font-size:14px;line-height:22px">OK = every checked character is in the font. Missing = the listed characters fall back to another font. Combining tone marks (such as the accent on ọ + ◌́) cannot be measured by this check, so look at the "stress test" line in the Yoruba block with your own eyes.</p>
+  </div>
+
+  <h2>Samples</h2>
+  <div id="blocks"></div>
+
+  <h2>Postcard preview: handwriting greeting + readable body</h2>
+  <div class="card"><div class="paper">
+    <div class="hand-greeting" style="font-family:'Caveat','Kalam',cursive">Dear Amina,</div>
+    <p class="long" style="margin:10px 0">Thank you for your letter. I live in a small town and I love football. In my next letter I will tell you about my school, my family and the food we eat at festivals. Please write back soon!</p>
+    <div class="hand-greeting" style="font-family:'Caveat','Kalam',cursive">Your friend, Tom</div>
+  </div></div>
+
+  <h2>Long-letter reading test (about 150 words, 18px / 30px)</h2>
+  <div class="card"><div class="paper long" id="long" style="font-family:'Nunito Sans',sans-serif"></div></div>
+</div>
+
+<script>
+const samples = {
+  en: { label:"English", lang:"en", text:"Dear Amina, my name is Tom and I am twelve years old. I live in a small town near Manchester. What is your favourite food? Please write back soon! Your friend, Tom" },
+  de: { label:"German", lang:"de", text:"Liebe Amina, ich heiße Lena und bin zwölf Jahre alt. Ich wohne in Schwetzingen, einer kleinen Stadt in Süddeutschland. Mein Lieblingsessen sind Käsespätzle und Äpfel. Schreib mir bald zurück! Viele Grüße, Lena. ÄÖÜ äöü ß" },
+  fr: { label:"French", lang:"fr", text:"Chère Amina, je m'appelle Léa et j'habite à Besançon. J'adore les crêpes, la musique et le français ! Mon cœur et mon œuvre préférée : « Noël à Paris ». Où êtes-vous ? Ça va très bien. À bientôt, Léa. ÀÂÇÉÈÊËÎÏÔÙÛÜŸ àâçéèêëîïôùûüÿ" },
+  yo: { label:"Yoruba", lang:"yo", text:"Báwo ni? Orúkọ mi ni Adéọlá, mo sì ń gbé ní Ìbàdàn. Mo fẹ́ràn ọbẹ̀ ẹ̀fọ́ àti iṣu. Ṣé o wà dáadáa? Ẹ kú àárọ̀, ẹ kú ọjọ́ ìbí. Ọ̀rẹ́ rẹ, Adéọlá. ẸỌṢ ẹọṣ ÀÁÈÉÌÍÒÓÙÚ àáèéìíòóùú ńḿ" },
+  zh: { label:"Chinese (Simplified)", lang:"zh-Hans", text:"亲爱的朋友，你好！我叫李明，今年十二岁，住在中国上海。我喜欢踢足球、读书和学习英语。你最喜欢什么食物？请尽快回信。你的朋友，李明" }
+};
+const yoStress = "ọ́ ẹ̀ ṣ ọ̀ ẹ́ ń ḿ"; // decomposed sequences: base letter + combining mark
+const fonts = [
+  { name:"Nunito Sans", css:"'Nunito Sans', sans-serif", note:"LGI UI font" },
+  { name:"Noto Sans SC", css:"'Noto Sans SC', sans-serif", note:"Chinese letters" },
+  { name:"Caveat", css:"'Caveat', cursive", note:"handwriting candidate" },
+  { name:"Kalam", css:"'Kalam', cursive", note:"handwriting candidate" }
+];
+const longLetter = {
+  en: "Dear Amina, thank you very much for your letter. It made me happy to read about your school and your friends. I also like football, and every Saturday I play with my cousins in the park near our house. At school my favourite subjects are English and art. Last month our class made a big map of the world and we put a pin in every country where we have a penpal. I put a pin in your country, and my teacher helped me find the exact city. Tell me, what do people eat at festivals where you live? In my family we make a big dinner with rice, vegetables and a special cake. I would love to learn some words in your language too. Please write back soon. Your friend, Tom"
+};
+document.getElementById("long").lang = "en";
+document.getElementById("long").textContent = longLetter.en;
+
+const canvas = document.createElement("canvas");
+const ctx = canvas.getContext("2d");
+function isCombining(ch){ return /\p{M}/u.test(ch); }
+function missingChars(fontName, text){
+  const miss = [];
+  for (const ch of new Set([...text])) {
+    if (/\s/.test(ch) || isCombining(ch)) continue;
+    ctx.font = '64px "' + fontName + '", serif';
+    const a = ctx.measureText(ch).width;
+    ctx.font = '64px "' + fontName + '", monospace';
+    const b = ctx.measureText(ch).width;
+    if (Math.abs(a - b) > 0.5) miss.push(ch);
+  }
+  return miss;
+}
+function fontLoaded(name){
+  for (const f of document.fonts) if (f.family.replace(/["']/g,"") === name && f.status === "loaded") return true;
+  return false;
+}
+
+// Build the sample blocks
+const blocks = document.getElementById("blocks");
+for (const key of Object.keys(samples)) {
+  const s = samples[key];
+  const card = document.createElement("div");
+  card.className = "card";
+  const h = document.createElement("div");
+  h.style.cssText = "font-weight:700;margin-bottom:6px;font-size:18px";
+  h.textContent = s.label + " (lang=\"" + s.lang + "\")";
+  card.appendChild(h);
+  const texts = key === "yo" ? [s.text, "Stress test (decomposed accents): " + yoStress] : [s.text];
+  for (const f of fonts) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const l = document.createElement("div");
+    l.className = "fname";
+    l.innerHTML = "<strong>" + f.name + "</strong><br>" + f.note;
+    const c = document.createElement("div");
+    for (const t of texts) {
+      const d = document.createElement("div");
+      d.className = "sample";
+      d.lang = s.lang;
+      d.style.fontFamily = f.css;
+      d.textContent = t;
+      c.appendChild(d);
+    }
+    row.appendChild(l); row.appendChild(c);
+    card.appendChild(row);
+  }
+  blocks.appendChild(card);
+}
+
+(async function run(){
+  const tbody = document.querySelector("#summary tbody");
+  // load the font files needed for every sample
+  try {
+    for (const f of fonts) for (const key of Object.keys(samples)) {
+      await document.fonts.load('32px "' + f.name + '"', samples[key].text);
+    }
+    await document.fonts.ready;
+  } catch(e) {}
+  const notLoaded = fonts.filter(f => !fontLoaded(f.name)).map(f => f.name);
+  if (notLoaded.length) {
+    const b = document.getElementById("banner");
+    b.style.display = "block";
+    b.textContent = "These fonts did not load (offline, blocked, or still loading): " + notLoaded.join(", ") + ". Their results below are not reliable. Reload the page with an internet connection.";
+  }
+  for (const f of fonts) {
+    const tr = document.createElement("tr");
+    const th = document.createElement("td");
+    th.innerHTML = "<strong>" + f.name + "</strong><br><span style='color:#555;font-size:13px'>" + f.note + "</span>";
+    tr.appendChild(th);
+    for (const key of ["en","de","fr","yo","zh"]) {
+      const td = document.createElement("td");
+      if (!fontLoaded(f.name)) { td.innerHTML = "<span class='warn'>not loaded</span>"; }
+      else {
+        const miss = missingChars(f.name, samples[key].text);
+        td.innerHTML = miss.length ? "<span class='bad'>Missing " + miss.length + "</span><br><span class='miss'>" + miss.join(" ") + "</span>" : "<span class='ok'>OK</span>";
+      }
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+})();
+</script>
+</body>
+</html>
