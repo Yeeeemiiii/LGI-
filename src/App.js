@@ -24,6 +24,8 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import AdminBlog from './components/admin/AdminBlog';
 import SingleBlog from './components/blog/SingleBlog'
 import Feedback from './components/feedback/Feedback'
+import Imprint from './components/legal/Imprint'
+import Privacy from './components/legal/Privacy'
 import CookieConsent from './components/common/cookie/CookieConsent'
 import RouteSeo from './components/common/seo/RouteSeo'
 
@@ -73,6 +75,8 @@ const App = () => {
           <Route path='/placement-test' element={<PlacementTest />} />
           <Route path='/library' element={<Library />} />
           <Route path='/feedback' element={<Feedback />} />
+          <Route path='/imprint' element={<Imprint />} />
+          <Route path='/privacy' element={<Privacy />} />
           <Route path='/login' element={<Login />} />
           <Route path='/dashboard' element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path='/admin-blog' element={<AdminBlog />} />

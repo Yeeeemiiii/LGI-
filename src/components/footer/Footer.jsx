@@ -4,6 +4,7 @@ import { db } from "../../firebase"
 import { blog as fallbackData } from "../../dummydata"
 import "./footer.css"
 import { Link, useLocation } from 'react-router-dom';
+import { openCookieSettings } from "../common/cookie/CookieConsent";
 
 const Footer = () => {
   const location = useLocation();
@@ -72,7 +73,9 @@ const Footer = () => {
               <li><Link to="/placement-test">Placement Test</Link></li>
               <li><Link to="/resources">Pricing</Link></li>
               <li>Terms & Conditions</li>
-              <li>Privacy Policy</li>
+              <li><Link to="/privacy">Privacy Policy</Link></li>
+              <li><Link to="/imprint">Imprint</Link></li>
+              <li><button type="button" className="footer-link-btn" onClick={openCookieSettings}>Cookie settings</button></li>
               <li><Link to="/feedback">Feedback</Link></li>
             </ul>
           </div>
@@ -124,7 +127,8 @@ const Footer = () => {
       </footer>
       <div className='legal'>
         <p>
-          Copyright © {new Date().getFullYear()} All rights reserved | LGI Foundation
+          Copyright © {new Date().getFullYear()} All rights reserved | LGI Foundation |{' '}
+          <Link to="/privacy">Privacy Policy</Link> | <Link to="/imprint">Imprint</Link>
         </p>
       </div>
     </>

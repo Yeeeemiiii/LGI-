@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom'; 
+import { useNavigate, Link } from 'react-router-dom'; 
 import Back from '../common/back/Back';
 import './enroll.css';
 import { submitNetlifyForm } from '../../netlifyForm';
@@ -46,8 +46,21 @@ const Enroll = () => {
     email: '',
     phone: '',
     dob: '',
-    referral: ''
+    referral: '',
+    guardianName: '',
+    guardianEmail: '',
+    guardianConsent: '',
+    privacyAccepted: ''
   });
+
+  // Under 18 if the date of birth is given and the person has not had their 18th birthday yet
+  const isMinor = (() => {
+    if (!formData.dob) return false;
+    const born = new Date(formData.dob);
+    if (Number.isNaN(born.getTime())) return false;
+    const eighteen = new Date(born.getFullYear() + 18, born.getMonth(), born.getDate());
+    return eighteen > new Date();
+  })();
 
   const handleSelect = (field, value) => {
     setFormData({ ...formData, [field]: value });
@@ -56,6 +69,16 @@ const Enroll = () => {
   const handleInput = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
+
+  // Consent tick boxes are stored as 'yes' or '' so Netlify receives a plain value
+  const handleCheck = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.checked ? 'yes' : '' });
+  };
+
+  const canSubmit =
+    formData.firstName && formData.lastName && formData.email && formData.phone && formData.dob &&
+    formData.privacyAccepted &&
+    (!isMinor || (formData.guardianName && formData.guardianEmail && formData.guardianConsent));
 
   const nextStep = () => {
     if (step === 1 && formData.level === 'Placement') {
@@ -73,7 +96,14 @@ const Enroll = () => {
     if (status === 'sending') return;
     setStatus('sending');
     try {
-      await submitNetlifyForm('enrolment', formData);
+      // Guardian details are only sent for applicants under 18
+      const fields = { ...formData };
+      if (!isMinor) {
+        fields.guardianName = '';
+        fields.guardianEmail = '';
+        fields.guardianConsent = '';
+      }
+      await submitNetlifyForm('enrolment', fields);
       trackEvent('enroll_submit', {
         language: formData.language,
         level: formData.level,
@@ -206,6 +236,33 @@ const Enroll = () => {
                     </div>
                   </div>
 
+                  {isMinor && (
+                    <>
+                      <p style={{ marginTop: '10px' }}>
+                        Applicants under 18 need a parent or guardian's consent.
+                      </p>
+                      <div className="select-grid">
+                        <div className="input-group">
+                          <label>Parent / Guardian Name *</label>
+                          <input type="text" name="guardianName" value={formData.guardianName} onChange={handleInput} required />
+                        </div>
+                        <div className="input-group">
+                          <label>Parent / Guardian Email *</label>
+                          <input type="email" name="guardianEmail" value={formData.guardianEmail} onChange={handleInput} required />
+                        </div>
+                      </div>
+                      <label style={{ display: 'block', margin: '10px 0' }}>
+                        <input type="checkbox" name="guardianConsent" checked={formData.guardianConsent === 'yes'} onChange={handleCheck} />{' '}
+                        I am the parent or guardian and I consent to this application and to LGI processing my child's data as described in the Privacy Policy. *
+                      </label>
+                    </>
+                  )}
+
+                  <label style={{ display: 'block', margin: '10px 0' }}>
+                    <input type="checkbox" name="privacyAccepted" checked={formData.privacyAccepted === 'yes'} onChange={handleCheck} />{' '}
+                    I have read the <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>. *
+                  </label>
+
                   {status === 'error' && (
                     <p role="alert" style={{ color: '#be3526', marginTop: '10px' }}>
                       Sorry, we could not send your application. Please try again, or email info@lgifoundation.org.
@@ -214,7 +271,7 @@ const Enroll = () => {
 
                   <div className="form-navigation">
                     <button className="btn-back" onClick={prevStep}>Back</button>
-                    <button className="btn-next" onClick={handleSubmit} disabled={!formData.firstName || !formData.lastName || !formData.email || !formData.phone || !formData.dob || status === 'sending'}>
+                    <button className="btn-next" onClick={handleSubmit} disabled={!canSubmit || status === 'sending'}>
                       {status === 'sending' ? 'Sending...' : 'Submit Application'} <i className="fa fa-paper-plane"></i>
                     </button>
                   </div>

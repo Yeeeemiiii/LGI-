@@ -2,6 +2,12 @@ import React, { useEffect, useState } from "react";
 import "./cookieConsent.css";
 
 const STORAGE_KEY = "lgi_cookie_consent";
+const OPEN_EVENT = "lgi-open-cookie-settings";
+
+// Lets any link (footer, privacy page) reopen the consent banner.
+export const openCookieSettings = () => {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+};
 
 const updateConsent = (granted) => {
   if (typeof window.gtag !== "function") return;
@@ -40,6 +46,12 @@ const CookieConsent = () => {
     } else if (choice === null) {
       setVisible(true);
     }
+  }, []);
+
+  useEffect(() => {
+    const open = () => setVisible(true);
+    window.addEventListener(OPEN_EVENT, open);
+    return () => window.removeEventListener(OPEN_EVENT, open);
   }, []);
 
   const choose = (granted) => {

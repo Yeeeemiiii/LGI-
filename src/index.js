@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '@fortawesome/fontawesome-free/css/all.min.css';
+// Nunito Sans is served from our own site (bundled), not from Google Fonts
+import '@fontsource-variable/nunito-sans/wght.css';
+import '@fontsource-variable/nunito-sans/wght-italic.css';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
