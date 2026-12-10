@@ -1,7 +1,8 @@
 // Reads and writes for the portal (Firestore project lgi-portal). Security is enforced by the
 // Firestore rules (portal-firebase/firestore.rules); these queries are written to match them.
-import { collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore'
-import { portalDb } from '../../firebasePortal'
+import { collection, query, where, getDocs, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore'
+import { httpsCallable } from 'firebase/functions'
+import { portalDb, portalFunctions } from '../../firebasePortal'
 
 const list = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }))
 
@@ -35,3 +36,31 @@ export async function addManualResult(studentUid, enrollmentId, tutorUid, { titl
 }
 
 export const percent = (r) => (r.maxScore > 0 ? Math.round((r.score / r.maxScore) * 100) : null)
+
+// ---- admin ----
+export async function getAllClasses() {
+  return list(await getDocs(collection(portalDb, 'classes')))
+}
+
+export async function getRegistrations() {
+  const rows = list(await getDocs(collection(portalDb, 'registrations')))
+  return rows.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0))
+}
+
+export async function addRegistration(r) {
+  const data = {
+    firstName: r.firstName.trim(), lastName: r.lastName.trim(), ageGroup: r.ageGroup,
+    status: 'pending', createdAt: serverTimestamp(),
+  }
+  if (r.classId) data.classId = r.classId
+  if (r.ageGroup === 'minor') data.guardian = { name: r.guardianName.trim(), email: (r.guardianEmail || '').trim(), phone: (r.guardianPhone || '').trim() }
+  return addDoc(collection(portalDb, 'registrations'), data)
+}
+
+export const rejectRegistration = (id) => updateDoc(doc(portalDb, 'registrations', id), { status: 'rejected' })
+
+// Server-side: creates the login, student record, enrollment. Returns { userId, password, studentNumber }.
+export async function approveRegistration(registrationId) {
+  const res = await httpsCallable(portalFunctions, 'approveRegistration')({ registrationId })
+  return res.data
+}

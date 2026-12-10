@@ -4,6 +4,7 @@ import './dashboard.css'
 import { usePortalAuth } from '../auth/PortalAuthContext'
 import StudentPanels from './StudentPanels'
 import TutorPanels from './TutorPanels'
+import AdminPanels from './AdminPanels'
 
 // One shell, different menu and content per role (the role comes from the sign-in token).
 const MENUS = {
@@ -19,7 +20,7 @@ const MENUS = {
     { id: 'help', label: 'Contact LGI', icon: 'fa fa-paper-plane' },
   ],
   admin: [
-    { id: 'home', label: 'Overview', icon: 'fa fa-home' },
+    { id: 'registrations', label: 'Registrations', icon: 'fa fa-user-plus' },
   ],
 }
 
@@ -63,12 +64,7 @@ const Dashboard = () => {
           {activeTab === 'help' && <Help />}
           {role === 'student' && activeTab !== 'help' && <StudentPanels tab={activeTab} uid={user.uid} />}
           {role === 'tutor' && activeTab !== 'help' && <TutorPanels tab={activeTab} uid={user.uid} />}
-          {role === 'admin' && (
-            <div>
-              <h2>Admin</h2>
-              <p style={{ color: '#666' }}>Admin tools (registrations, classes, tests) are not built yet.</p>
-            </div>
-          )}
+          {role === 'admin' && <AdminPanels tab={activeTab} />}
         </div>
       </div>
     </section>

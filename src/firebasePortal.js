@@ -3,6 +3,7 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+import { getFunctions } from "firebase/functions";
 
 const portalConfig = {
   apiKey: process.env.REACT_APP_PORTAL_FIREBASE_API_KEY,
@@ -19,14 +20,17 @@ export const portalConfigured = Boolean(portalConfig.apiKey && portalConfig.proj
 
 let portalAuth = null;
 let portalDb = null;
+let portalFunctions = null;
 
 if (portalConfigured) {
   // Named app so it never clashes with the default (website) app.
   const portalApp = initializeApp(portalConfig, "portal");
   portalAuth = getAuth(portalApp);
   portalDb = getFirestore(portalApp);
+  // Cloud Functions run in Frankfurt (europe-west3), next to the EU Firestore.
+  portalFunctions = getFunctions(portalApp, "europe-west3");
 } else {
   console.warn("Portal Firebase config is missing: the student/tutor portal is disabled.");
 }
 
-export { portalAuth, portalDb };
+export { portalAuth, portalDb, portalFunctions };

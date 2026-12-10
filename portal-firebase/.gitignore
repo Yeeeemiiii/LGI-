@@ -3,3 +3,4 @@ node_modules
 *-adminsdk-*.json
 serviceAccount*.json
 *.pem
+functions/node_modules
