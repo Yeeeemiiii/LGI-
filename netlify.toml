@@ -1,0 +1,35 @@
+# Penpal Firebase config per deploy context.
+# These are public web identifiers (they ship in the browser bundle), not secrets.
+# NEVER put secrets (service-account keys, reCAPTCHA secret keys) in this file
+# or in any REACT_APP_* variable.
+# Build settings stay as configured in the Netlify UI.
+
+# Live site (lgimpact.org): production penpal project
+[context.production.environment]
+  REACT_APP_PENPAL_FIREBASE_API_KEY = "AIzaSyDJnHkGk2t7P9Aho-cPvKhQQnck06KkANM"
+  REACT_APP_PENPAL_FIREBASE_AUTH_DOMAIN = "lgi-penpals.firebaseapp.com"
+  REACT_APP_PENPAL_FIREBASE_PROJECT_ID = "lgi-penpals"
+  REACT_APP_PENPAL_FIREBASE_STORAGE_BUCKET = "lgi-penpals.firebasestorage.app"
+  REACT_APP_PENPAL_FIREBASE_MESSAGING_SENDER_ID = "46936067727"
+  REACT_APP_PENPAL_FIREBASE_APP_ID = "1:46936067727:web:66dc9f61d41d156feeaafa"
+  REACT_APP_PENPAL_RECAPTCHA_SITE_KEY = "6LdXHUQuAAAAAAq86KhcaZkNqAbBHVTb1VZUTjIy"
+
+# Deploy previews: staging penpal project
+[context.deploy-preview.environment]
+  REACT_APP_PENPAL_FIREBASE_API_KEY = "AIzaSyDQR-qNGmi4SgOvRbUIRUQ-FsMULKPBFpM"
+  REACT_APP_PENPAL_FIREBASE_AUTH_DOMAIN = "lgi-penpals-staging.firebaseapp.com"
+  REACT_APP_PENPAL_FIREBASE_PROJECT_ID = "lgi-penpals-staging"
+  REACT_APP_PENPAL_FIREBASE_STORAGE_BUCKET = "lgi-penpals-staging.firebasestorage.app"
+  REACT_APP_PENPAL_FIREBASE_MESSAGING_SENDER_ID = "570560040567"
+  REACT_APP_PENPAL_FIREBASE_APP_ID = "1:570560040567:web:9954d7b7eddb75645c4072"
+  REACT_APP_PENPAL_RECAPTCHA_SITE_KEY = "6LcNSkIuAAAAAH3GmuomS50ZKKRr3ff7o7V0W_gq"
+
+# Branch deploys: staging penpal project
+[context.branch-deploy.environment]
+  REACT_APP_PENPAL_FIREBASE_API_KEY = "AIzaSyDQR-qNGmi4SgOvRbUIRUQ-FsMULKPBFpM"
+  REACT_APP_PENPAL_FIREBASE_AUTH_DOMAIN = "lgi-penpals-staging.firebaseapp.com"
+  REACT_APP_PENPAL_FIREBASE_PROJECT_ID = "lgi-penpals-staging"
+  REACT_APP_PENPAL_FIREBASE_STORAGE_BUCKET = "lgi-penpals-staging.firebasestorage.app"
+  REACT_APP_PENPAL_FIREBASE_MESSAGING_SENDER_ID = "570560040567"
+  REACT_APP_PENPAL_FIREBASE_APP_ID = "1:570560040567:web:9954d7b7eddb75645c4072"
+  REACT_APP_PENPAL_RECAPTCHA_SITE_KEY = "6LcNSkIuAAAAAH3GmuomS50ZKKRr3ff7o7V0W_gq"
