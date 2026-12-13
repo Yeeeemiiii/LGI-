@@ -1,0 +1,6 @@
+firestore-debug.log
+node_modules
+*-adminsdk-*.json
+serviceAccount*.json
+*.pem
+firebase-debug.log

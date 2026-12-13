@@ -1,10 +1,125 @@
 rules_version = '2';
-
-// Penpal platform, staging. LOCKED: no client can read or write anything yet.
-// Real rules come together with the data model (letters are written only by Cloud Functions;
-// roles come from custom claims set only by the Admin SDK). Every rule change gets emulator tests.
+// LGI Penpals. Default deny. The browser is never trusted:
+//  - Roles are custom claims (request.auth.token.role), set only by Cloud Functions / Admin SDK.
+//  - Letters, pairings, requests, users, reviews and the audit log are written ONLY by Cloud Functions
+//    (the Admin SDK bypasses these rules). Clients can only read what is listed here.
+//  - Rules are not filters: client queries must repeat the same conditions (e.g. where toUid == uid
+//    and status == 'delivered').
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function role() { return request.auth.token.get('role', ''); }
+    function hasRole() {
+      return signedIn() && role() in ['admin', 'reviewer', 'teacher', 'student', 'member'];
+    }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isReviewer() { return signedIn() && role() == 'reviewer'; }
+    function isTeacher() { return signedIn() && role() == 'teacher'; }
+    function mySchool() { return request.auth.token.get('schoolId', ''); }
+    function me() { return request.auth.uid; }
+
+    // Only these keys may ever be sent by a client when creating a document.
+    function onlyKeys(keys) { return request.resource.data.keys().hasOnly(keys); }
+    function hasAllKeys(keys) { return request.resource.data.keys().hasAll(keys); }
+
+    match /users/{uid} {
+      allow read: if hasRole() && (
+        me() == uid
+        || isAdmin()
+        || (isTeacher() && mySchool() != '' && resource.data.schoolId == mySchool())
+      );
+      allow write: if false;
+    }
+
+    // Member intro / interests. Shown to a matched partner by a function, never listed publicly.
+    match /profiles/{uid} {
+      allow read: if hasRole() && (me() == uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /schools/{schoolId} {
+      allow read: if hasRole() && (isAdmin() || (mySchool() != '' && schoolId == mySchool()));
+      allow write: if isAdmin();
+    }
+
+    match /pairings/{pairId} {
+      allow read: if hasRole() && (isAdmin() || me() in resource.data.memberUids);
+      allow write: if false;
+    }
+
+    match /penpalRequests/{id} {
+      allow read: if hasRole() && (isAdmin() || resource.data.from == me());
+      allow write: if false;
+    }
+
+    // Letters are authentic: nobody edits them. Only functions write.
+    match /letters/{letterId} {
+      allow read: if hasRole() && (
+        isAdmin()
+        // the sender always sees their own copy
+        || resource.data.fromUid == me()
+        // the recipient only after delivery
+        || (resource.data.toUid == me() && resource.data.status == 'delivered')
+        // a teacher sees their own school's students' letters (private feedback step)
+        || (isTeacher() && mySchool() != '' && resource.data.fromSchoolId == mySchool())
+        // a reviewer sees letters waiting for LGI review
+        || (isReviewer() && resource.data.status == 'lgi_review')
+      );
+      allow write: if false;
+    }
+
+    // Private teacher feedback on the student's own copy. Never changes the letter.
+    match /feedback/{id} {
+      allow read: if hasRole() && (
+        isAdmin() || resource.data.studentUid == me() || resource.data.teacherUid == me()
+      );
+      allow create: if isTeacher()
+        && onlyKeys(['letterId', 'studentUid', 'teacherUid', 'comments', 'note', 'createdAt'])
+        && hasAllKeys(['letterId', 'studentUid', 'teacherUid', 'createdAt'])
+        && request.resource.data.teacherUid == me()
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.comments is list
+        && request.resource.data.comments.size() <= 50
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 2000))
+        && exists(/databases/$(database)/documents/letters/$(request.resource.data.letterId))
+        && get(/databases/$(database)/documents/letters/$(request.resource.data.letterId)).data.fromSchoolId == mySchool()
+        && get(/databases/$(database)/documents/letters/$(request.resource.data.letterId)).data.fromUid == request.resource.data.studentUid;
+      allow update, delete: if false;
+    }
+
+    // Safeguarding reports: any signed-in user with a role may file one; only admins read.
+    match /reports/{id} {
+      allow create: if hasRole()
+        && onlyKeys(['reporterUid', 'letterId', 'pairId', 'reason', 'status', 'createdAt'])
+        && hasAllKeys(['reporterUid', 'reason', 'status', 'createdAt'])
+        && request.resource.data.reporterUid == me()
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 1
+        && request.resource.data.reason.size() <= 2000;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Reviewer decisions.
+    match /reviews/{id} {
+      allow read: if isAdmin() || isReviewer();
+      allow write: if false;
+    }
+
+    // Platform settings (sampling rate, transit delay, paused flag, test mode).
+    match /settings/{id} {
+      allow read: if hasRole();
+      allow write: if isAdmin();
+    }
+
+    match /auditLog/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
