@@ -45,19 +45,26 @@ function makeOps(admin) {
   }
 
   // ---------- tutors and accounts ----------
-  async function createTutor({ userId, name, languages }, adminUid) {
+  async function createTutor({ userId, name, languages, email }, adminUid) {
     const id = normalise(userId);
     if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(id)) throw new AppError('invalid-argument', 'User ID: 3 to 40 letters, digits, dots, dashes.');
     const nm = str(name, 100);
     if (!nm) throw new AppError('invalid-argument', 'The tutor\'s name is required.');
     const langs = Array.isArray(languages) ? languages.map((l) => str(l, 30)).filter(Boolean).slice(0, 10) : [];
+    let contactEmail = null;
+    if (email !== undefined && email !== null && String(email).trim() !== '') {
+      const em = String(email).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) || em.length > 200) throw new AppError('invalid-argument', 'That e-mail address does not look right.');
+      contactEmail = em;
+    }
+    // The account starts with a random internal password that nobody sees; the tutor chooses their own through a one-time link.
     const password = generatePassword();
     let user;
     try { user = await auth.createUser({ email: id + '@' + DOMAIN, password, displayName: id }); }
     catch (e) { if (e.code === 'auth/email-already-exists') throw new AppError('failed-precondition', 'The user ID ' + id + ' is already taken.'); throw e; }
     await auth.setCustomUserClaims(user.uid, { role: 'tutor' });
-    await db.doc('tutors/' + user.uid).set({ userId: id, name: nm, languages: langs, status: 'active', createdAt: FV.serverTimestamp(), createdBy: adminUid || null });
-    return { userId: id, password };
+    await db.doc('tutors/' + user.uid).set({ userId: id, name: nm, languages: langs, status: 'active', contactEmail, createdAt: FV.serverTimestamp(), createdBy: adminUid || null });
+    return { userId: id };
   }
 
   async function resetPassword({ userId }) {

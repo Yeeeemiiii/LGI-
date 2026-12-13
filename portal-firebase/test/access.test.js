@@ -132,3 +132,41 @@ test('sendSetupLink: new link replaces the old one; stored contact or typed addr
   await auth.setCustomUserClaims(adm.uid, { role: 'admin' });
   await fails(access.sendSetupLink({ userId: 'boss' }), 'permission-denied');
 });
+
+// ---------- tutors ----------
+const { makeOps } = require('../functions/ops');
+const opsT = makeOps(admin);
+
+test('new tutor: link goes to the saved address with tutor wording, no password anywhere', async () => {
+  await opsT.createTutor({ userId: 'tut.mail', name: 'Ada Tutor', email: 'Ada.T@example.com' }, 'adm');
+  const out = await access.sendSetupLink({ userId: 'tut.mail' });
+  assert.deepEqual(out.emailedTo, ['ada.t@example.com']);
+  assert.equal(out.setupLink, null);
+  assert.equal(mails.length, 1);
+  assert.ok(mails[0].subject.includes('tutor account'));
+  assert.ok(mails[0].text.includes('Hello Ada,'));
+  assert.ok(mails[0].text.includes('tut.mail'));
+  assert.ok(mails[0].text.includes('https://lgimpact.org/set-password#'));
+  assert.ok(!('password' in out));
+  // the tutor can then choose a password with the link
+  const done = await access.completePasswordSetup({ token: tokenOf(mails[0].text.match(/https:\S+/)[0]), password: 'a-long-password-1' });
+  assert.equal(done.userId, 'tut.mail');
+});
+
+test('new tutor without an e-mail address: the admin gets the link to pass on', async () => {
+  await opsT.createTutor({ userId: 'tut.nomail', name: 'Bo Tutor' }, 'adm');
+  const out = await access.sendSetupLink({ userId: 'tut.nomail' });
+  assert.deepEqual(out.emailedTo, []);
+  assert.ok(out.setupLink.startsWith('https://lgimpact.org/set-password#'));
+  assert.ok(out.mailProblem);
+  assert.equal(mails.length, 0);
+});
+
+test('new tutor, mail server down: the admin gets the link, the account stays', async () => {
+  await opsT.createTutor({ userId: 'tut.down', name: 'Cy Tutor', email: 'cy@example.com' }, 'adm');
+  failMail = true;
+  const out = await access.sendSetupLink({ userId: 'tut.down' });
+  assert.ok(out.setupLink);
+  assert.ok(out.mailProblem);
+  assert.ok((await auth.getUserByEmail('tut.down' + D)).uid);
+});

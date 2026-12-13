@@ -32,7 +32,26 @@ function makeAccess(admin, { sendMail, now = () => Date.now() } = {}) {
     return { link: SITE + '/set-password#' + token, validDays: VALID_DAYS };
   }
 
-  function buildMail({ firstName, userId, link, validDays, toGuardian }) {
+  function buildMail({ firstName, userId, link, validDays, toGuardian, role }) {
+    if (role === 'tutor') {
+      const text = [
+        'Hello ' + (firstName || '') + ',',
+        '',
+        'Your tutor account at Languages for Growth and Impact (LGI) has been created.',
+        '',
+        'User ID: ' + userId,
+        '',
+        'To choose a password, open this link (valid for ' + validDays + ' days, it works once):',
+        link,
+        '',
+        'After that, sign in at ' + SITE + '/login with the User ID and your password.',
+        '',
+        'We never ask for your password by e-mail. If you were not expecting this message, you can ignore it.',
+        '',
+        'LGI administration',
+      ].join('\n');
+      return { subject: 'Your LGI tutor account: set your password', text };
+    }
     const who = firstName ? firstName : 'the student';
     const text = [
       toGuardian ? 'Hello,' : 'Hello ' + who + ',',
@@ -56,12 +75,12 @@ function makeAccess(admin, { sendMail, now = () => Date.now() } = {}) {
   }
 
   // Sends the link to each address. Returns who got it; never throws for a mail failure (the caller then shows the link to the admin).
-  async function emailLink({ recipients, firstName, userId, link, validDays, minor }) {
+  async function emailLink({ recipients, firstName, userId, link, validDays, minor, role }) {
     const sent = [];
     const failed = [];
     for (const to of recipients) {
       try {
-        const m = buildMail({ firstName, userId, link, validDays, toGuardian: !!minor });
+        const m = buildMail({ firstName, userId, link, validDays, toGuardian: !!minor, role });
         await sendMail({ to, subject: m.subject, text: m.text });
         sent.push(to);
       } catch (e) {
@@ -113,12 +132,17 @@ function makeAccess(admin, { sendMail, now = () => Date.now() } = {}) {
       const priv = (await db.doc('studentPrivate/' + user.uid).get()).data() || {};
       recipients = uniqueEmails([reg.contactEmail, minor ? (priv.guardian || {}).email : null]);
     }
+    if (role === 'tutor') {
+      const t = (await db.doc('tutors/' + user.uid).get()).data() || {};
+      firstName = t.name ? String(t.name).trim().split(/\s+/)[0] : null;
+      recipients = uniqueEmails([t.contactEmail]);
+    }
     if (email !== undefined && email !== null && String(email).trim() !== '') {
       if (!isEmail(email)) throw new AppError('invalid-argument', 'That e-mail address does not look right.');
       recipients = uniqueEmails([email]);   // an address typed by the admin replaces the stored ones
     }
     const { link, validDays } = await createSetupLink(user.uid, id);
-    const result = recipients.length ? await emailLink({ recipients, firstName, userId: id, link, validDays, minor }) : { sent: [], failed: [] };
+    const result = recipients.length ? await emailLink({ recipients, firstName, userId: id, link, validDays, minor, role }) : { sent: [], failed: [] };
     return {
       userId: id, validDays, emailedTo: result.sent,
       setupLink: result.sent.length ? null : link,

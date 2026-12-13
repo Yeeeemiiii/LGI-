@@ -28,8 +28,8 @@ const fail = (name, e) => {
 };
 
 // Signed-in callers only, and only with one of the allowed roles (custom claim).
-const guarded = (name, roles, handler) =>
-  onCall(base, async (request) => {
+const guarded = (name, roles, handler, opts = base) =>
+  onCall(opts, async (request) => {
     try {
       const caller = requireRole(request, roles);
       return await handler(request.data || {}, caller);
@@ -63,7 +63,11 @@ exports.completePasswordSetup = onCall(
 );
 
 // ---- administrators ----
-exports.createTutor = guarded('createTutor', ['admin'], (d, c) => ops.createTutor(d, c.uid));
+// Creates the tutor, then e-mails a one-time set-password link (no password is created or shown). If no mail goes out, the link is shown to the admin once.
+exports.createTutor = guarded('createTutor', ['admin'], async (d, c) => {
+  const made = await ops.createTutor(d, c.uid);
+  return access.sendSetupLink({ userId: made.userId });
+}, withMail);
 exports.resetPassword = guarded('resetPassword', ['admin'], (d) => ops.resetPassword(d));
 exports.setUserDisabled = guarded('setUserDisabled', ['admin'], (d) => ops.setUserDisabled(d));
 exports.createClass = guarded('createClass', ['admin'], (d) => ops.createClass(d));

@@ -40,18 +40,23 @@ test('requireRole: signed-out and wrong roles are refused', () => {
 });
 
 // ---------- tutors and accounts ----------
-test('createTutor: login with tutor role, tutors record, password once; duplicates and bad ids refused', async () => {
-  const out = await ops.createTutor({ userId: 'Ọlá.Tutor', name: ' Ola Tutor ', languages: ['German', 'French'] }, 'adm1');
+test('createTutor: login with tutor role, tutors record, no password returned; duplicates, bad ids and bad e-mail refused', async () => {
+  const out = await ops.createTutor({ userId: 'Ọlá.Tutor', name: ' Ola Tutor ', languages: ['German', 'French'], email: ' Ola@Example.com ' }, 'adm1');
   assert.equal(out.userId, 'ola.tutor');
-  assert.ok(out.password.length >= 14);
+  assert.ok(!('password' in out), 'a tutor password is never returned');
   const u = await auth.getUserByEmail('ola.tutor' + D);
   assert.equal(u.customClaims.role, 'tutor');
   const t = (await db.doc('tutors/' + u.uid).get()).data();
   assert.equal(t.name, 'Ola Tutor'); assert.equal(t.status, 'active'); assert.deepEqual(t.languages, ['German', 'French']);
-  assert.ok(!JSON.stringify(t).includes(out.password));
+  assert.equal(t.contactEmail, 'ola@example.com');
   await fails(ops.createTutor({ userId: 'ola.tutor', name: 'X' }, 'adm1'), 'failed-precondition');
   await fails(ops.createTutor({ userId: 'a', name: 'X' }, 'adm1'), 'invalid-argument');
   await fails(ops.createTutor({ userId: 'valid.id', name: '  ' }, 'adm1'), 'invalid-argument');
+  await fails(ops.createTutor({ userId: 'valid.id', name: 'X', email: 'not-an-email' }, 'adm1'), 'invalid-argument');
+  await assert.rejects(auth.getUserByEmail('valid.id' + D), 'a refused e-mail must not leave an account behind');
+  const noMail = await ops.createTutor({ userId: 'no.mail', name: 'No Mail' }, 'adm1');
+  assert.equal(noMail.userId, 'no.mail');
+  assert.equal((await db.doc('tutors/' + (await uidOf('no.mail'))).get()).data().contactEmail, null);
 });
 
 test('resetPassword: new password for tutor and student; admin accounts are refused', async () => {
