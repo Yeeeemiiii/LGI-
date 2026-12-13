@@ -29,6 +29,7 @@ function fakeAuth() {
     async deleteUser(uid) { users.delete(uid); },
     async updateUser(uid, p) { Object.assign(users.get(uid), p); },
     async revokeRefreshTokens() {},
+    async getUserByEmail(email) { for (const u of users.values()) if (u.email === email) return Object.assign({ customClaims: u.claims }, u); const e = new Error('nf'); e.code = 'auth/user-not-found'; throw e; },
     async generatePasswordResetLink(email) { return `https://example.test/reset?e=${email}`; },
   };
 }
@@ -272,6 +273,17 @@ test('trusted members: 10 clean approvals earn trust, 1 in 5 read; a report revo
   assert.equal(r2.status, 'lgi_review');
 });
 
+test('admin resolves a report once; others cannot', async () => {
+  await db.doc('reports/rp1').set({ reporterUid: 'x', letterId: 'l', reason: 'bad', status: 'open' });
+  await rejects(letters.resolveReport(ctx(), caller('u', 'member'), { reportId: 'rp1' }), 'permission-denied');
+  const r = await letters.resolveReport(ctx(), caller('adm', 'admin'), { reportId: 'rp1', note: 'checked, fine' });
+  assert.equal(r.status, 'resolved');
+  const d = (await db.doc('reports/rp1').get()).data();
+  assert.equal(d.status, 'resolved'); assert.equal(d.resolutionNote, 'checked, fine');
+  await rejects(letters.resolveReport(ctx(), caller('adm', 'admin'), { reportId: 'rp1' }), 'failed-precondition');
+  await rejects(letters.resolveReport(ctx(), caller('adm', 'admin'), { reportId: 'nope' }), 'not-found');
+});
+
 test('ending a pairing stops letters still in the pipeline', async () => {
   const a = await seedUser(), b = await seedUser();
   const pair = await seedPairing(a, b);
@@ -288,6 +300,24 @@ test('only admins give staff roles, and not to themselves', async () => {
   await rejects(accounts.setStaffRole(ctx(), caller('adm', 'admin'), { uid: 'adm', role: 'admin' }), 'failed-precondition');
   await accounts.setStaffRole(ctx(), caller('adm', 'admin'), { uid: 'r1', role: 'reviewer' });
   assert.equal(auth.users.get('r1').claims.role, 'reviewer');
+});
+
+test('setup link is e-mailed (not returned); falls back to the link if mail fails; admin can resend', async () => {
+  await seedSchool('s1');
+  const adm = caller('adm', 'admin');
+  const sent = [];
+  const mailCtx = () => Object.assign(ctx(), { sendMail: async (m) => { sent.push(m); } });
+  const t = await accounts.createTeacher(mailCtx(), adm, { email: 'weber@school.de', displayName: 'Frau Weber', schoolId: 's1', country: 'DE' });
+  assert.equal(t.emailed, true); assert.equal(t.setupLink, null);
+  assert.equal(sent.length, 1); assert.equal(sent[0].to, 'weber@school.de');
+  assert.match(sent[0].text, /Frau Weber/); assert.match(sent[0].text, /https:\/\/example\.test\/reset/);
+  const failing = () => Object.assign(ctx(), { sendMail: async () => { throw new Error('smtp down'); } });
+  const r = await accounts.createReviewer(failing(), adm, { email: 'rev2@lgi.example', displayName: 'Rev Two' });
+  assert.equal(r.emailed, false); assert.ok(r.setupLink); // fallback for the admin
+  const again = await accounts.resendSetupLink(mailCtx(), adm, { email: 'weber@school.de' });
+  assert.equal(again.emailed, true); assert.equal(sent.length, 2);
+  await rejects(accounts.resendSetupLink(mailCtx(), caller('x', 'member'), { email: 'weber@school.de' }), 'permission-denied');
+  await rejects(accounts.resendSetupLink(mailCtx(), adm, { email: 'nobody@x.de' }), 'not-found');
 });
 
 test('admin creates a reviewer; reviewer can review, others cannot create reviewers', async () => {

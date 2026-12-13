@@ -3,8 +3,8 @@ import { collection, doc, getDoc, getDocs, setDoc, query, where } from 'firebase
 import { penpalDb } from '../../firebasePenpal'
 import { callFn, errorMessage } from './api'
 import ReviewPanel from './ReviewPanel'
+import ReportCard from './ReportCard'
 import { S } from './strings'
-import { fmtDate } from './data'
 
 const TABS = ['letters', 'reports', 'accounts', 'schools', 'settings']
 const LABEL = { letters: S.staff.tabLetters, reports: S.staff.tabReports, accounts: S.staff.tabAccounts, schools: S.staff.tabSchools, settings: S.staff.tabSettings }
@@ -20,6 +20,8 @@ const AdminPanel = () => {
   const [link, setLink] = useState('')
   const [school, setSchool] = useState({ id: '', name: '' })
   const [person, setPerson] = useState({ email: '', displayName: '', schoolId: '', country: '' })
+  const [rev, setRev] = useState({ email: '', displayName: '' })
+  const [resend, setResend] = useState('')
 
   const load = useCallback(async () => {
     try {
@@ -54,10 +56,20 @@ const AdminPanel = () => {
     run(async () => {
       const r = kind === 'teacher'
         ? await callFn('createTeacher', { email: person.email, displayName: person.displayName, schoolId: person.schoolId, country: person.country })
-        : await callFn('createReviewer', { email: person.email, displayName: person.displayName })
+        : await callFn('createReviewer', { email: rev.email, displayName: rev.displayName })
       if (r.setupLink) setLink(r.setupLink)
-      setPerson({ email: '', displayName: '', schoolId: person.schoolId, country: person.country })
-      setMsg(S.staff.settingsSaved)
+      else if (r.emailed) setMsg(S.staff.mailSent(kind === 'teacher' ? person.email : rev.email))
+      if (kind === 'teacher') setPerson({ email: '', displayName: '', schoolId: person.schoolId, country: person.country })
+      else setRev({ email: '', displayName: '' })
+      if (!r.emailed) setMsg(S.staff.settingsSaved)
+    })
+  }
+  const sendAgain = (e) => {
+    e.preventDefault()
+    run(async () => {
+      const r = await callFn('resendSetupLink', { email: resend })
+      if (r.setupLink) setLink(r.setupLink); else setMsg(S.staff.mailSent(resend))
+      setResend('')
     })
   }
   const toggle = (key, text) => run(async () => {
@@ -82,12 +94,7 @@ const AdminPanel = () => {
         <>
           <h2>{S.staff.tabReports}</h2>
           {reports.length === 0 && <p className="pp-soft">{S.staff.reportsNone}</p>}
-          {reports.map((r) => (
-            <div key={r.id} className="pp-card pp-slim">
-              <strong>{fmtDate(r.createdAt)}</strong> · letter <code>{r.letterId}</code>
-              <p>{r.reason}</p>
-            </div>
-          ))}
+          {reports.map((r) => <ReportCard key={r.id} report={r} onChanged={load} />)}
         </>
       )}
 
@@ -106,8 +113,15 @@ const AdminPanel = () => {
           </form>
           <h2>{S.staff.newReviewer}</h2>
           <form className="pp-card" onSubmit={addPerson('reviewer')}>
-            <p className="pp-soft pp-small">{S.staff.email} / {S.staff.fullName} (above)</p>
-            <button type="submit" className="pp-btn" disabled={busy || !person.email || !person.displayName}>{S.staff.createReviewer}</button>
+            <div className="pp-field"><label htmlFor="r-e">{S.staff.email}</label><input id="r-e" type="email" required value={rev.email} onChange={(e) => setRev({ ...rev, email: e.target.value })} /></div>
+            <div className="pp-field"><label htmlFor="r-n">{S.staff.fullName}</label><input id="r-n" required value={rev.displayName} onChange={(e) => setRev({ ...rev, displayName: e.target.value })} /></div>
+            <button type="submit" className="pp-btn" disabled={busy}>{S.staff.createReviewer}</button>
+          </form>
+          <h2>{S.staff.resendTitle}</h2>
+          <form className="pp-card" onSubmit={sendAgain}>
+            <p className="pp-soft pp-small">{S.staff.resendHint}</p>
+            <div className="pp-field"><label htmlFor="rs-e">{S.staff.email}</label><input id="rs-e" type="email" required value={resend} onChange={(e) => setResend(e.target.value)} /></div>
+            <button type="submit" className="pp-btn" disabled={busy}>{S.staff.resendButton}</button>
           </form>
         </>
       )}

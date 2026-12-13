@@ -4,6 +4,7 @@ const { AppError } = require('./errors');
 const { requireRole, str, id, displayName, getSettings, audit, FieldValue } = require('./common');
 const { scan, blocking, reviewable } = require('./filter');
 const { LANGS } = require('./text');
+const { setupMail } = require('./mail');
 
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyzACDEFGHJKLMNPQRSTUVWXYZ23456789';
 function randomPassword(len = 14) {
@@ -33,6 +34,44 @@ async function approvedSchool(db, schoolId) {
   return snap.data();
 }
 
+// Creates a one-time password link and e-mails it to the new person. If no mailer is configured or sending fails,
+// the link is returned to the admin as a fallback (the admin then sends it). When the mail went out, the link is NOT returned.
+async function sendSetup(ctx, { email, name, role, schoolName }) {
+  let link;
+  try {
+    const site = process.env.PENPAL_SITE_URL || 'https://lgimpact.org';
+    link = await ctx.auth.generatePasswordResetLink(email, { url: `${site}/penpals/login` });
+  } catch (e) {
+    return { emailed: false, setupLink: null };
+  }
+  if (typeof ctx.sendMail === 'function') {
+    try {
+      await ctx.sendMail(Object.assign({ to: email }, setupMail({ name, role, schoolName, link })));
+      return { emailed: true, setupLink: null };
+    } catch (e) {
+      console.error('setup mail failed:', e && e.message);
+    }
+  }
+  return { emailed: false, setupLink: link };
+}
+
+// Admin asks for a fresh setup link for a teacher or reviewer (the first one expires after about an hour).
+async function resendSetupLink(ctx, caller, data) {
+  requireRole(caller, ['admin']);
+  const email = str(data && data.email, 'Email', { max: 200 }).toLowerCase();
+  let user;
+  try { user = await ctx.auth.getUserByEmail(email); } catch (e) { throw new AppError('not-found', 'No account with this email.'); }
+  const role = user.customClaims && user.customClaims.role;
+  if (role !== 'teacher' && role !== 'reviewer') throw new AppError('failed-precondition', 'Only teacher and reviewer accounts can get a setup link.');
+  const profile = await ctx.db.doc(`users/${user.uid}`).get();
+  const p = profile.exists ? profile.data() : {};
+  let schoolName = '';
+  if (p.schoolId) { const sc = await ctx.db.doc(`schools/${p.schoolId}`).get(); schoolName = sc.exists ? sc.data().name : ''; }
+  const r = await sendSetup(ctx, { email, name: user.displayName || p.displayName || '', role, schoolName });
+  await audit(null, ctx.db, { actor: caller.uid, action: 'resendSetupLink', target: user.uid, meta: { emailed: r.emailed } });
+  return { uid: user.uid, emailed: r.emailed, setupLink: r.setupLink };
+}
+
 function baseUser(extra) {
   return Object.assign({
     status: 'active', trusted: false, trustedRevoked: false, approvedLetterCount: 0, flaggedLetterCount: 0,
@@ -48,7 +87,7 @@ async function createTeacher(ctx, caller, data) {
   if (!EMAIL.test(email)) throw new AppError('invalid-argument', 'Email is not valid.');
   const name = displayName(data.displayName);
   const schoolId = id(data.schoolId, 'School');
-  await approvedSchool(ctx.db, schoolId);
+  const school = await approvedSchool(ctx.db, schoolId);
   let user;
   try {
     user = await ctx.auth.createUser({ email, displayName: name, password: randomPassword(), emailVerified: false });
@@ -67,9 +106,8 @@ async function createTeacher(ctx, caller, data) {
     await ctx.auth.deleteUser(user.uid).catch(() => {});
     throw e;
   }
-  let setupLink = null;
-  try { setupLink = await ctx.auth.generatePasswordResetLink(email); } catch (e) { /* admin can resend later */ }
-  return { uid: user.uid, setupLink };
+  const sent = await sendSetup(ctx, { email, name, role: 'teacher', schoolName: school.name });
+  return { uid: user.uid, emailed: sent.emailed, setupLink: sent.setupLink };
 }
 
 // Admin creates a reviewer account (LGI staff who read letters in LGI review). Same setup-link flow as teachers.
@@ -95,9 +133,8 @@ async function createReviewer(ctx, caller, data) {
     await ctx.auth.deleteUser(user.uid).catch(() => {});
     throw e;
   }
-  let setupLink = null;
-  try { setupLink = await ctx.auth.generatePasswordResetLink(email); } catch (e) { /* admin can resend later */ }
-  return { uid: user.uid, setupLink };
+  const sent = await sendSetup(ctx, { email, name, role: 'reviewer', schoolName: '' });
+  return { uid: user.uid, emailed: sent.emailed, setupLink: sent.setupLink };
 }
 
 // A head teacher (own school) or an admin creates a student account. The first password is returned ONCE.
@@ -200,4 +237,4 @@ async function setTrusted(ctx, caller, data) {
   return { ok: true };
 }
 
-module.exports = { createTeacher, createReviewer, createStudent, resetStudentPassword, registerMember, setStaffRole, setTrusted, randomPassword, baseUser };
+module.exports = { createTeacher, createReviewer, resendSetupLink, createStudent, resetStudentPassword, registerMember, setStaffRole, setTrusted, randomPassword, baseUser };

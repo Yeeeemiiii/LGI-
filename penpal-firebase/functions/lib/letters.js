@@ -141,6 +141,22 @@ async function lgiReview(ctx, caller, data) {
 }
 
 // The recipient (or sender) reports a letter. It goes to the top of the admin's list and the sender loses trusted status.
+// Admin closes a report after looking at it. The report is kept (status resolved) for the record.
+async function resolveReport(ctx, caller, data) {
+  requireRole(caller, ['admin']);
+  const reportId = id(data && data.reportId, 'Report');
+  const note = data && data.note ? str(data.note, 'Note', { min: 1, max: 2000 }) : '';
+  const ref = ctx.db.doc(`reports/${reportId}`);
+  return ctx.db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new AppError('not-found', 'Report not found.');
+    if (snap.data().status !== 'open') throw new AppError('failed-precondition', 'This report is already closed.');
+    tx.update(ref, { status: 'resolved', resolvedBy: caller.uid, resolvedAt: FieldValue.serverTimestamp(), resolutionNote: note });
+    audit(tx, ctx.db, { actor: caller.uid, action: 'reportResolved', target: reportId, meta: {} });
+    return { status: 'resolved' };
+  });
+}
+
 async function reportLetter(ctx, caller, data) {
   requireRole(caller, ['student', 'teacher', 'member']);
   const letterId = id(data && data.letterId, 'Letter');
@@ -177,4 +193,4 @@ async function deliverDue(ctx) {
   return { delivered: due.size };
 }
 
-module.exports = { submitDraft, teacherReview, lgiReview, reportLetter, deliverDue };
+module.exports = { submitDraft, teacherReview, lgiReview, reportLetter, deliverDue, resolveReport };
