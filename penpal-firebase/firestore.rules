@@ -69,6 +69,28 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Private work-in-progress letters. Only the owner reads and writes them; they are NOT letters.
+    // Sending runs a Cloud Function that validates the draft and creates the real letter.
+    match /drafts/{draftId} {
+      function draftOwnerOk() {
+        return signedIn() && role() in ['student', 'member', 'teacher']
+          && request.resource.data.ownerUid == me();
+      }
+      function draftShapeOk() {
+        return onlyKeys(['ownerUid', 'pairId', 'body', 'updatedAt'])
+          && hasAllKeys(['ownerUid', 'pairId', 'body', 'updatedAt'])
+          && request.resource.data.body is string
+          && request.resource.data.body.size() <= 15000
+          && request.resource.data.pairId is string
+          && request.resource.data.updatedAt == request.time
+          && me() in get(/databases/$(database)/documents/pairings/$(request.resource.data.pairId)).data.memberUids;
+      }
+      allow read, delete: if signedIn() && role() in ['student', 'member', 'teacher'] && resource.data.ownerUid == me();
+      allow create: if draftOwnerOk() && draftShapeOk();
+      allow update: if draftOwnerOk() && draftShapeOk() && resource.data.ownerUid == me()
+        && request.resource.data.pairId == resource.data.pairId;
+    }
+
     // Private teacher feedback on the student's own copy. Never changes the letter.
     match /feedback/{id} {
       allow read: if hasRole() && (

@@ -160,6 +160,38 @@ test('letters: NOBODY writes from the client (letters are never edited), not eve
   await assertFails(deleteDoc(doc(admin(), 'letters/l1')));
 });
 
+// ---- drafts ----
+const dr = (extra) => ({ ownerUid: 'stuA1', pairId: 'p1', body: 'Dear friend', updatedAt: serverTimestamp(), ...extra });
+test('drafts: owner creates, reads, updates and deletes their own draft', async () => {
+  await assertSucceeds(setDoc(doc(stuA1(), 'drafts/d1'), dr()));
+  await assertSucceeds(R(stuA1(), 'drafts/d1'));
+  await assertSucceeds(updateDoc(doc(stuA1(), 'drafts/d1'), { body: 'Dear friend, hello', updatedAt: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(doc(stuA1(), 'drafts/d1')));
+});
+test('drafts: nobody else reads or changes them, not even admin, teacher or reviewer', async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'drafts/d2'), { ownerUid: 'stuA1', pairId: 'p1', body: 'private', updatedAt: new Date() });
+  });
+  for (const db of [stuA2(), stuB1(), teacherA(), reviewer(), admin(), anon(), noRole()]) await assertFails(R(db, 'drafts/d2'));
+  await assertFails(updateDoc(doc(stuB1(), 'drafts/d2'), { body: 'x', updatedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(stuB1(), 'drafts/d2')));
+});
+test('drafts: cannot be created for someone else, for a pairing you are not in, or with bad data', async () => {
+  await assertFails(setDoc(doc(stuA2(), 'drafts/x1'), dr({ ownerUid: 'stuA1' }))); // spoofed owner
+  await assertFails(setDoc(doc(stuA2(), 'drafts/x2'), dr({ ownerUid: 'stuA2' }))); // stuA2 is not in pairing p1
+  await assertFails(setDoc(doc(stuA1(), 'drafts/x3'), dr({ pairId: 'nope' }))); // pairing does not exist
+  await assertFails(setDoc(doc(stuA1(), 'drafts/x4'), dr({ body: 'x'.repeat(15001) })));
+  await assertFails(setDoc(doc(stuA1(), 'drafts/x5'), dr({ extra: 1 })));
+  await assertFails(setDoc(doc(stuA1(), 'drafts/x6'), dr({ updatedAt: new Date('2020-01-01') })));
+  await assertFails(setDoc(doc(noRole(), 'drafts/x7'), dr({ ownerUid: 'nobody' })));
+  await assertFails(setDoc(doc(reviewer(), 'drafts/x8'), dr({ ownerUid: 'rev1' })));
+});
+test('drafts: the owner cannot hand a draft to another owner or another pairing', async () => {
+  await assertSucceeds(setDoc(doc(stuA1(), 'drafts/d3'), dr()));
+  await assertFails(updateDoc(doc(stuA1(), 'drafts/d3'), { ownerUid: 'stuB1', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(stuA1(), 'drafts/d3'), { pairId: 'p9', updatedAt: serverTimestamp() }));
+});
+
 // ---- feedback ----
 const fb = (extra) => ({ letterId: 'l2', studentUid: 'stuA1', teacherUid: 'tchA', comments: [], createdAt: serverTimestamp(), ...extra });
 test('feedback: student and own teacher read; others do not', async () => {
