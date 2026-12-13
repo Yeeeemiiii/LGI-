@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LGI penpal functions test console (STAGING)</title>
+<style>
+ body{font:15px/1.45 system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#222}
+ h1{font-size:20px} h2{font-size:16px;margin:22px 0 6px} .warn{background:#fff3cd;padding:8px 12px;border-radius:6px}
+ input,select,textarea,button{font:inherit;padding:6px 8px;margin:2px 0} textarea{width:100%;height:120px;font-family:ui-monospace,monospace}
+ input[type=text],input[type=email],input[type=password]{width:260px} pre{background:#f4f4f4;padding:10px;border-radius:6px;white-space:pre-wrap;word-break:break-word}
+ .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style></head><body>
+<h1>Penpal functions test console</h1>
+<p class="warn">Project: <b>lgi-penpals-staging</b> only. Run from <code>http://localhost:3000</code> (the API key only accepts allowed web addresses). The password is typed here and goes only to Firebase Auth.</p>
+
+<h2>1. Sign in</h2>
+<div class="row"><input id="email" type="email" placeholder="email or student username@students.penpals.invalid" autocomplete="username">
+<input id="pw" type="password" placeholder="password" autocomplete="current-password">
+<button id="signin">Sign in</button><button id="signout">Sign out</button><button id="refresh">Refresh token</button></div>
+<pre id="who">Not signed in.</pre>
+
+<h2>2. Call a function</h2>
+<div class="row"><select id="fn"></select><button id="call">Call</button></div>
+<textarea id="data">{}</textarea>
+
+<h2>3. Firestore (as the signed-in user, rules apply)</h2>
+<div class="row"><input id="path" type="text" placeholder="collection/doc, e.g. schools/test-a" style="width:360px">
+<button id="get">Read doc</button><button id="list">List collection</button><button id="set">Write doc (JSON above)</button></div>
+<p>For "List collection" type just the collection name (e.g. <code>pairings</code>). For lists that the rules filter, add a field, e.g. <code>letters where toUid == &lt;uid&gt;</code> via the box below.</p>
+<div class="row"><input id="qfield" type="text" placeholder="field (e.g. memberUids)" style="width:200px"><select id="qop"><option>==</option><option>array-contains</option></select><input id="qval" type="text" placeholder="value (e.g. your uid)" style="width:300px"></div>
+
+<h2>Result</h2>
+<pre id="out">(nothing yet)</pre>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDQR-qNGmi4SgOvRbUIRUQ-FsMULKPBFpM", authDomain: "lgi-penpals-staging.firebaseapp.com",
+  projectId: "lgi-penpals-staging", appId: "1:570560040567:web:9954d7b7eddb75645c4072",
+});
+const auth = getAuth(app), db = getFirestore(app), fns = getFunctions(app, "europe-west3");
+const $ = (id) => document.getElementById(id);
+const show = (v) => { $("out").textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2); };
+const fail = (e) => show("ERROR " + (e.code || "") + ": " + (e.message || e));
+
+["createTeacher","createStudent","resetStudentPassword","registerMember","setStaffRole","setTrusted","requestPenpal","respondToPairing","endPairing","submitDraft","teacherReview","lgiReview","reportLetter"]
+  .forEach((n) => { const o = document.createElement("option"); o.textContent = n; $("fn").appendChild(o); });
+
+async function who() {
+  const u = auth.currentUser;
+  if (!u) { $("who").textContent = "Not signed in."; return; }
+  const t = await u.getIdTokenResult();
+  $("who").textContent = "uid: " + u.uid + "\nemail: " + u.email + "\nrole claim: " + (t.claims.role || "(none)") + "\nschoolId claim: " + (t.claims.schoolId || "(none)");
+}
+$("signin").onclick = async () => { try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); $("pw").value = ""; await who(); show("Signed in."); } catch (e) { fail(e); } };
+$("signout").onclick = async () => { await signOut(auth); await who(); show("Signed out."); };
+$("refresh").onclick = async () => { try { await auth.currentUser.getIdToken(true); await who(); show("Token refreshed."); } catch (e) { fail(e); } };
+$("call").onclick = async () => { try { const r = await httpsCallable(fns, $("fn").value)(JSON.parse($("data").value || "{}")); show(r.data); } catch (e) { fail(e); } };
+const body = () => JSON.parse($("data").value || "{}", (k, v) => (v === "__now__" ? serverTimestamp() : v));
+$("get").onclick = async () => { try { const s = await getDoc(doc(db, $("path").value.trim())); show(s.exists() ? s.data() : "(does not exist)"); } catch (e) { fail(e); } };
+$("set").onclick = async () => { try { await setDoc(doc(db, $("path").value.trim()), body()); show("Written."); } catch (e) { fail(e); } };
+$("list").onclick = async () => {
+  try {
+    const c = collection(db, $("path").value.trim());
+    const f = $("qfield").value.trim();
+    const q = f ? query(c, where(f, $("qop").value, $("qval").value.trim()), limit(25)) : query(c, limit(25));
+    const s = await getDocs(q); show(s.docs.map((d) => ({ id: d.id, ...d.data() })));
+  } catch (e) { fail(e); }
+};
+auth.onAuthStateChanged(who);
+</script></body></html>
