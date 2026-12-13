@@ -72,6 +72,18 @@ const PAGES = {
     description:
       "Tell us what you think about LGI. Your feedback helps us improve our courses and community.",
   },
+  "/privacy": {
+    title: `Privacy Policy | ${BRAND}`,
+    description: "How LGI collects, uses and protects your personal data, and how to ask for access or deletion.",
+  },
+  "/terms": {
+    title: `Terms & Conditions | ${BRAND}`,
+    description: "The terms for using the LGI website, our courses and the penpal programme.",
+  },
+  "/imprint": {
+    title: `Imprint | ${BRAND}`,
+    description: "Provider, registration and contact details of Languages for Growth and Impact Foundation (LGI).",
+  },
   "/login": { title: `Student Login | ${BRAND}`, noindex: true },
   "/dashboard": { title: `Dashboard | ${BRAND}`, noindex: true },
   "/admin-blog": { title: `Admin | ${BRAND}`, noindex: true },

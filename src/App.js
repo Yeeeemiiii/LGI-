@@ -18,6 +18,8 @@ import Contact from './components/contact/Contact';
 import Footer from './components/footer/Footer';
 import Library from './components/library/Library';
 import Login from './components/auth/Login';
+import Terms from './components/legal/Terms';
+import NotFound from './components/common/NotFound';
 import Dashboard from './components/dashboard/Dashboard';
 import CertificatePage from './components/dashboard/CertificatePage';
 import SetPassword from './components/auth/SetPassword';
@@ -89,6 +91,7 @@ const App = () => {
           <Route path='/feedback' element={<Feedback />} />
           <Route path='/imprint' element={<Imprint />} />
           <Route path='/privacy' element={<Privacy />} />
+          <Route path='/terms' element={<Terms />} />
           <Route path='/login' element={<Login />} />
           <Route path='/set-password' element={<SetPassword />} />
           <Route path='/dashboard' element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
@@ -104,6 +107,7 @@ const App = () => {
             <Route path='account' element={<PenpalRoute><PenpalAccount /></PenpalRoute>} />
             <Route path='staff' element={<PenpalRoute allow={['admin', 'reviewer', 'teacher']}><StaffHome /></PenpalRoute>} />
           </Route>
+          <Route path='*' element={<NotFound />} />
           {/* You can add more routes for other pages here */}
           {/* <Route path='/about' element={<h1>About Us</h1>} /> */}
 

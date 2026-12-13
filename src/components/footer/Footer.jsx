@@ -72,7 +72,7 @@ const Footer = () => {
             <ul>
               <li><Link to="/placement-test">Placement Test</Link></li>
               <li><Link to="/resources">Pricing</Link></li>
-              <li>Terms & Conditions</li>
+              <li><Link to="/terms">Terms & Conditions</Link></li>
               <li><Link to="/privacy">Privacy Policy</Link></li>
               <li><Link to="/imprint">Imprint</Link></li>
               <li><button type="button" className="footer-link-btn" onClick={openCookieSettings}>Cookie settings</button></li>
