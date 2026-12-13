@@ -209,6 +209,7 @@ test('feedback: teacher of the letter\'s school may create; wrong school or spoo
   await assertFails(setDoc(doc(teacherA(), 'feedback/n4'), fb({ studentUid: 'stuB1' }))); // not the letter's author
   await assertFails(setDoc(doc(teacherA(), 'feedback/n5'), fb({ letterId: 'missing' })));
   await assertFails(setDoc(doc(teacherA(), 'feedback/n6'), fb({ extra: 'field' })));
+  { const noComments = fb(); delete noComments.comments; await assertFails(setDoc(doc(teacherA(), 'feedback/n6b'), noComments)); } // comments is required
   await assertFails(setDoc(doc(teacherA(), 'feedback/n7'), fb({ createdAt: new Date('2020-01-01') })));
   await assertFails(setDoc(doc(stuA1(), 'feedback/n8'), fb({ teacherUid: 'stuA1' })));
 });

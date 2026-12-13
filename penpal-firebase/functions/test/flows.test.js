@@ -288,3 +288,21 @@ test('only admins give staff roles, and not to themselves', async () => {
   await accounts.setStaffRole(ctx(), caller('adm', 'admin'), { uid: 'r1', role: 'reviewer' });
   assert.equal(auth.users.get('r1').claims.role, 'reviewer');
 });
+
+test('admin creates a reviewer; reviewer can review, others cannot create reviewers', async () => {
+  const adm = caller('adm', 'admin');
+  const r = await accounts.createReviewer(ctx(), adm, { email: 'Rev@LGI.example', displayName: 'Head Languages' });
+  assert.ok(r.setupLink);
+  assert.deepEqual(auth.users.get(r.uid).claims, { role: 'reviewer' });
+  const u = (await db.doc(`users/${r.uid}`).get()).data();
+  assert.equal(u.role, 'reviewer'); assert.equal(u.schoolId, '');
+  await rejects(accounts.createReviewer(ctx(), adm, { email: 'rev@lgi.example', displayName: 'Again' }), 'already-exists');
+  await rejects(accounts.createReviewer(ctx(), caller('t', 'teacher', 's1'), { email: 'x@y.de', displayName: 'X' }), 'permission-denied');
+  await rejects(accounts.createReviewer(ctx(), adm, { email: 'not-an-email', displayName: 'X' }), 'invalid-argument');
+  // the new reviewer can review a letter in lgi_review (needs a second approver)
+  const a = await seedUser(), b = await seedUser();
+  const pair = await seedPairing(a, b);
+  const l = (await letters.submitDraft(ctx(), caller(a, 'member'), { draftId: await seedDraft(a, pair, words(40)) })).letterId;
+  const x = await letters.lgiReview(ctx(), caller(r.uid, 'reviewer'), { letterId: l, decision: 'approve' });
+  assert.equal(x.status, 'lgi_review');
+});

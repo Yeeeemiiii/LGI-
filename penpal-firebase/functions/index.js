@@ -32,6 +32,7 @@ function wrap(handler) {
 }
 
 exports.createTeacher = wrap(accounts.createTeacher);
+exports.createReviewer = wrap(accounts.createReviewer);
 exports.createStudent = wrap(accounts.createStudent);
 exports.resetStudentPassword = wrap(accounts.resetStudentPassword);
 exports.registerMember = wrap(accounts.registerMember);

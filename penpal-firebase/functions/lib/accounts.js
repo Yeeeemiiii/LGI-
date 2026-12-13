@@ -72,6 +72,34 @@ async function createTeacher(ctx, caller, data) {
   return { uid: user.uid, setupLink };
 }
 
+// Admin creates a reviewer account (LGI staff who read letters in LGI review). Same setup-link flow as teachers.
+async function createReviewer(ctx, caller, data) {
+  requireRole(caller, ['admin']);
+  const email = str(data && data.email, 'Email', { max: 200 }).toLowerCase();
+  if (!EMAIL.test(email)) throw new AppError('invalid-argument', 'Email is not valid.');
+  const name = displayName(data.displayName);
+  let user;
+  try {
+    user = await ctx.auth.createUser({ email, displayName: name, password: randomPassword(), emailVerified: false });
+  } catch (e) {
+    if (e && e.code === 'auth/email-already-exists') throw new AppError('already-exists', 'An account with this email already exists.');
+    throw e;
+  }
+  try {
+    await ctx.auth.setCustomUserClaims(user.uid, { role: 'reviewer' });
+    const batch = ctx.db.batch();
+    batch.set(ctx.db.doc(`users/${user.uid}`), baseUser({ role: 'reviewer', displayName: name, schoolId: '', country: '', ageGroup: 'adult', languagesLearning: [] }));
+    audit(batch, ctx.db, { actor: caller.uid, action: 'createReviewer', target: user.uid, meta: {} });
+    await batch.commit();
+  } catch (e) {
+    await ctx.auth.deleteUser(user.uid).catch(() => {});
+    throw e;
+  }
+  let setupLink = null;
+  try { setupLink = await ctx.auth.generatePasswordResetLink(email); } catch (e) { /* admin can resend later */ }
+  return { uid: user.uid, setupLink };
+}
+
 // A head teacher (own school) or an admin creates a student account. The first password is returned ONCE.
 async function createStudent(ctx, caller, data) {
   requireRole(caller, ['teacher', 'admin']);
@@ -172,4 +200,4 @@ async function setTrusted(ctx, caller, data) {
   return { ok: true };
 }
 
-module.exports = { createTeacher, createStudent, resetStudentPassword, registerMember, setStaffRole, setTrusted, randomPassword, baseUser };
+module.exports = { createTeacher, createReviewer, createStudent, resetStudentPassword, registerMember, setStaffRole, setTrusted, randomPassword, baseUser };

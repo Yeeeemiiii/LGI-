@@ -44,7 +44,7 @@ const $ = (id) => document.getElementById(id);
 const show = (v) => { $("out").textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2); };
 const fail = (e) => show("ERROR " + (e.code || "") + ": " + (e.message || e));
 
-["createTeacher","createStudent","resetStudentPassword","registerMember","setStaffRole","setTrusted","requestPenpal","respondToPairing","endPairing","submitDraft","teacherReview","lgiReview","reportLetter"]
+["createTeacher","createReviewer","createStudent","resetStudentPassword","registerMember","setStaffRole","setTrusted","requestPenpal","respondToPairing","endPairing","submitDraft","teacherReview","lgiReview","reportLetter"]
   .forEach((n) => { const o = document.createElement("option"); o.textContent = n; $("fn").appendChild(o); });
 
 async function who() {

@@ -98,7 +98,7 @@ service cloud.firestore {
       );
       allow create: if isTeacher()
         && onlyKeys(['letterId', 'studentUid', 'teacherUid', 'comments', 'note', 'createdAt'])
-        && hasAllKeys(['letterId', 'studentUid', 'teacherUid', 'createdAt'])
+        && hasAllKeys(['letterId', 'studentUid', 'teacherUid', 'comments', 'createdAt'])
         && request.resource.data.teacherUid == me()
         && request.resource.data.createdAt == request.time
         && request.resource.data.comments is list
