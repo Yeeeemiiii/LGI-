@@ -14,6 +14,11 @@ const css = `
 .cert-name { font-size: 38px; font-weight: 800; margin: 14px 0; color: #222; border-bottom: 2px solid #ddd; display: inline-block; padding: 0 30px 6px; }
 .cert-course { font-size: 28px; font-weight: 700; margin: 10px 0; color: #222; }
 .cert-foot { display: flex; justify-content: space-between; margin-top: 40px; color: #555; font-size: 14px; text-align: left; }
+@media screen and (max-width: 1024px) { .cert-paper { padding: 30px 30px; } .cert-title { font-size: 34px; } .cert-name { font-size: 32px; } }
+@media screen and (max-width: 820px) { .cert-wrap { padding: 20px 12px; } .cert-paper { border-width: 10px; padding: 26px 22px; } .cert-title { font-size: 30px; } .cert-name { font-size: 28px; } .cert-course { font-size: 24px; } }
+@media screen and (max-width: 768px) { .cert-paper { padding: 22px 16px; } .cert-title { font-size: 26px; } .cert-name { font-size: 24px; padding: 0 12px 6px; word-break: break-word; } .cert-course { font-size: 20px; } .cert-small { font-size: 15px; } .cert-foot { flex-direction: column; gap: 6px; text-align: center; font-size: 13px; } }
+@media screen and (max-width: 412px) { .cert-paper { border-width: 8px; padding: 18px 12px; } .cert-paper img { height: 56px; } .cert-title { font-size: 22px; } .cert-name { font-size: 21px; } .cert-course { font-size: 18px; } .cert-actions button { width: 100%; } }
+@media screen and (max-width: 390px) { .cert-wrap { padding: 12px 8px; } .cert-title { font-size: 20px; } .cert-name { font-size: 19px; } .cert-org { font-size: 13px; letter-spacing: 1px; } .cert-small { font-size: 14px; } }
 @page { size: A4 landscape; margin: 10mm; }
 @media print {
   header, footer, nav, .no-print { display: none !important; }

@@ -75,6 +75,7 @@ const PAGES = {
   "/login": { title: `Student Login | ${BRAND}`, noindex: true },
   "/dashboard": { title: `Dashboard | ${BRAND}`, noindex: true },
   "/admin-blog": { title: `Admin | ${BRAND}`, noindex: true },
+  "/set-password": { title: `Choose your password | ${BRAND}`, noindex: true },
 };
 
 export const NOT_FOUND = { title: `Page not found | ${BRAND}`, noindex: true };
@@ -84,5 +85,6 @@ export const NOT_FOUND = { title: `Page not found | ${BRAND}`, noindex: true };
 export const getPageSeo = (pathname) => {
   const key = pathname.length > 1 ? pathname.replace(/\/+$/, "").toLowerCase() : "/";
   if (key.startsWith("/blog/")) return null;
+  if (key.startsWith("/certificate/")) return { title: `Certificate | ${BRAND}`, noindex: true, path: "/certificate" };
   return { ...(PAGES[key] || NOT_FOUND), path: key || "/" };
 };

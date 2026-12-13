@@ -182,3 +182,62 @@
   .download-btn { font-size: 11px; }
   .dashboard-content h2 { font-size: 18px; }
 }
+
+/* =========================================================
+   PORTAL SCREENS ADDED LATER (admin, tests, certificates, account)
+   Same five widths as the rest of the site.
+   ========================================================= */
+.dashboard-content { min-width: 0; }
+.dashboard-content input,
+.dashboard-content select,
+.dashboard-content textarea { max-width: 100%; box-sizing: border-box; }
+.dashboard-content h4 { margin-top: 20px; }
+.dashboard-content fieldset { min-width: 0; }
+.sidebar-logout { color: #be3526; margin-top: 20px; border-top: 1px solid #eee; border-radius: 0; padding-top: 20px; }
+.dashboard-content code, .dashboard-content textarea { word-break: break-all; }
+
+/* iPad Pro (max-width: 1024px) */
+@media screen and (max-width: 1024px) {
+  .dashboard-page { padding-top: 30px; }
+  .sidebar-menu { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  .sidebar-btn { width: auto; flex: 1 1 calc(33.333% - 8px); text-align: center; }
+  .sidebar-btn i { margin-right: 8px; }
+  .sidebar-logout { flex: 1 1 100%; margin-top: 8px; padding-top: 12px; border-radius: 5px; }
+}
+
+/* iPad Air (max-width: 820px) */
+@media screen and (max-width: 820px) {
+  .dash-table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .dashboard-content form { max-width: 100%; }
+  .dashboard-content button.primary-btn { width: auto; }
+}
+
+/* Standard tablets / large phones (max-width: 768px) */
+@media screen and (max-width: 768px) {
+  .dashboard-container { gap: 15px; }
+  .sidebar-btn { flex: 1 1 calc(50% - 8px); }
+  /* 16px stops iPhones from zooming into a field when it is tapped */
+  .dashboard-content input,
+  .dashboard-content select,
+  .dashboard-content textarea { font-size: 16px; }
+  .dashboard-content h4 { font-size: 16px; }
+  .dash-table td .sidebar-btn, .dash-table td button { margin-bottom: 4px; }
+}
+
+/* Standard phones, e.g. Pixel (max-width: 412px) */
+@media screen and (max-width: 412px) {
+  .dashboard-page .container { width: 94%; }
+  .sidebar-menu { gap: 6px; }
+  .sidebar-btn { flex: 1 1 100%; text-align: left; font-size: 14px; padding: 10px 12px; }
+  .dashboard-content button { min-height: 40px; }
+  .dashboard-content fieldset { padding: 10px; }
+}
+
+/* Small phones, e.g. iPhone mini (max-width: 390px) */
+@media screen and (max-width: 390px) {
+  .dashboard-page { padding-top: 20px; }
+  .dashboard-page .container { width: 96%; }
+  .dashboard-content h4 { font-size: 15px; }
+  .dashboard-content p { font-size: 14px; }
+  .sidebar-btn { font-size: 13px; padding: 9px 10px; }
+}

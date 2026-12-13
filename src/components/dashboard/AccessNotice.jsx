@@ -7,7 +7,7 @@ const AccessNotice = ({ info, onClose }) => {
   return (
     <div style={{ background: mailed ? 'rgba(70,145,71,0.1)' : 'rgba(190,53,38,0.08)', border: '1px solid ' + (mailed ? '#469147' : '#be3526'), borderRadius: '6px', padding: '15px', marginBottom: '20px' }}>
       <strong>{info.title || 'Done.'}</strong>
-      <p style={{ margin: '8px 0 0', fontFamily: 'monospace', fontSize: '15px' }}>User ID: {info.userId}</p>
+      <p style={{ margin: '8px 0 0', fontFamily: 'monospace', fontSize: '15px', wordBreak: 'break-all' }}>User ID: {info.userId}</p>
       {mailed && (
         <p style={{ margin: '8px 0 0', color: '#333' }}>
           A one-time link to choose a password was e-mailed to: {info.emailedTo.join(', ')}. It works once and is valid for {info.validDays} days.

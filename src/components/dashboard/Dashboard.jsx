@@ -64,7 +64,7 @@ const Dashboard = () => {
                 <i className={m.icon}></i> {m.label}
               </button>
             ))}
-            <button className="sidebar-btn" onClick={logout} style={{ color: '#be3526', marginTop: '20px', borderTop: '1px solid #eee', borderRadius: '0', paddingTop: '20px' }}>
+            <button className="sidebar-btn sidebar-logout" onClick={logout}>
               <i className="fa fa-sign-out-alt"></i> Logout
             </button>
           </div>

@@ -21,7 +21,7 @@ describe("getPageSeo", () => {
   });
 
   test("keeps private pages out of search results", () => {
-    ["/login", "/dashboard", "/admin-blog"].forEach((p) => {
+    ["/login", "/dashboard", "/admin-blog", "/set-password", "/certificate/abc/def"].forEach((p) => {
       expect(getPageSeo(p).noindex).toBe(true);
     });
   });
