@@ -90,6 +90,7 @@ const Privacy = () => (
         <ul>
           <li><strong>LGI staff</strong> named by the foundation to handle applications and messages. Tutors see only the students in their own classes.</li>
           <li><strong>Netlify, Inc.</strong> (United States), which hosts the website and receives the enrolment and contact forms.</li>
+          <li><strong>Google Cloud / Firebase, EU region</strong>, which hosts our student portal system. When you send the enrolment form, your name, email, phone number, chosen language, level and schedule, whether you are under 18 (but not your date of birth), and for applicants under 18 the parent or guardian's name, email and consent are also saved there, so that LGI staff can review and approve your registration. Once you are approved, your student account, classes, grades and certificates are kept there too.</li>
           <li><strong>Google</strong> (Firebase: feedback, blog comments, staff sign-in; Google Analytics only with your consent).</li>
           <li>Authorities or courts, if the law requires it.</li>
         </ul>
@@ -128,8 +129,9 @@ const Privacy = () => (
 
         <h2>9. Student portal and penpal platform</h2>
         <p>
-          The student portal and the penpal platform will have their own privacy notices, because
-          they handle different data. This policy covers the public website only.
+          Section 4 explains how enrolment applications reach our student portal system. The full student
+          portal and the penpal platform will have their own privacy notices, because they handle
+          different data. This policy covers the public website and the enrolment form.
         </p>
 
         <h2>10. Changes</h2>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import TestManager from './TestManager'
 import { getTutorClasses, getTutorStudents, getEnrollments, getResults, addManualResult, percent } from './portalData'
 
 // Tutor view. Students are shown by first name and number only (display rule).
@@ -98,6 +99,8 @@ const TutorPanels = ({ tab, uid }) => {
 
   if (error) return <p style={{ color: '#be3526' }}>{error}</p>
   if (!classes || !students) return <p>Loading...</p>
+
+  if (tab === 'tests') return <TestManager classes={classes} />
 
   if (tab === 'classes') {
     return (

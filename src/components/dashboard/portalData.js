@@ -1,6 +1,6 @@
 // Reads and writes for the portal (Firestore project lgi-portal). Security is enforced by the
 // Firestore rules (portal-firebase/firestore.rules); these queries are written to match them.
-import { collection, query, where, getDocs, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore'
+import { collection, query, where, getDocs, getDoc, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { portalDb, portalFunctions } from '../../firebasePortal'
 
@@ -63,4 +63,54 @@ export const rejectRegistration = (id) => updateDoc(doc(portalDb, 'registrations
 export async function approveRegistration(registrationId) {
   const res = await httpsCallable(portalFunctions, 'approveRegistration')({ registrationId })
   return res.data
+}
+
+// ---- Cloud Functions (run in Frankfurt; the role is checked on the server) ----
+const call = (name) => async (data) => (await httpsCallable(portalFunctions, name)(data || {})).data
+export const createTutor = call('createTutor')
+export const resetPassword = call('resetPassword')
+export const setUserDisabled = call('setUserDisabled')
+export const createClass = call('createClass')
+export const setClassTutor = call('setClassTutor')
+export const enrollStudent = call('enrollStudent')
+export const completeEnrollment = call('completeEnrollment')
+export const issueCertificate = call('issueCertificate')
+export const saveTest = call('saveTest')
+export const setTestPublished = call('setTestPublished')
+export const submitTest = call('submitTest')
+export const sendSetupLink = call('sendSetupLink')
+
+// Function errors carry a readable message; anything else gets a generic one.
+export const errorText = (e, fallback) => (e && e.message && !/^internal$/i.test(e.message) ? e.message : fallback || 'Something went wrong. Please try again.')
+
+// ---- admin reads ----
+export async function getTutors() {
+  return list(await getDocs(collection(portalDb, 'tutors'))).sort((a, b) => String(a.name).localeCompare(String(b.name)))
+}
+export async function getAllStudents() {
+  return list(await getDocs(collection(portalDb, 'students'))).sort((a, b) => (a.studentNumber || 0) - (b.studentNumber || 0))
+}
+export const setRegistrationClass = (id, classId) => updateDoc(doc(portalDb, 'registrations', id), { classId: classId || null })
+
+// ---- certificates ----
+export async function getCertificates(studentUid) {
+  return list(await getDocs(collection(portalDb, 'students', studentUid, 'certificates')))
+}
+export async function getCertificate(studentUid, id) {
+  const snap = await getDoc(doc(portalDb, 'students', studentUid, 'certificates', id))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+}
+
+// ---- tests ----
+export async function getTestsOfClasses(classIds) {
+  const rows = await Promise.all(classIds.map(async (cid) => list(await getDocs(query(collection(portalDb, 'tests'), where('classId', '==', cid))))))
+  return rows.flat()
+}
+// Student: published tests of the classes they are active in, plus their own submissions.
+export async function getStudentTests(studentUid) {
+  const enrollments = await getEnrollments(studentUid)
+  const classIds = [...new Set(enrollments.filter((e) => e.status === 'active' && e.classId).map((e) => e.classId))]
+  const tests = (await Promise.all(classIds.map(async (cid) => list(await getDocs(query(collection(portalDb, 'tests'), where('classId', '==', cid), where('published', '==', true))))))).flat()
+  const subs = list(await getDocs(query(collection(portalDb, 'submissions'), where('studentUid', '==', studentUid))))
+  return { tests, submissions: subs }
 }

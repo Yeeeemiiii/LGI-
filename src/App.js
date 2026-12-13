@@ -19,6 +19,8 @@ import Footer from './components/footer/Footer';
 import Library from './components/library/Library';
 import Login from './components/auth/Login';
 import Dashboard from './components/dashboard/Dashboard';
+import CertificatePage from './components/dashboard/CertificatePage';
+import SetPassword from './components/auth/SetPassword';
 import { PortalAuthProvider } from './components/auth/PortalAuthContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import AdminBlog from './components/admin/AdminBlog';
@@ -78,7 +80,9 @@ const App = () => {
           <Route path='/imprint' element={<Imprint />} />
           <Route path='/privacy' element={<Privacy />} />
           <Route path='/login' element={<Login />} />
+          <Route path='/set-password' element={<SetPassword />} />
           <Route path='/dashboard' element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path='/certificate/:uid/:id' element={<ProtectedRoute><CertificatePage /></ProtectedRoute>} />
           <Route path='/admin-blog' element={<AdminBlog />} />
           {/* You can add more routes for other pages here */}
           {/* <Route path='/about' element={<h1>About Us</h1>} /> */}

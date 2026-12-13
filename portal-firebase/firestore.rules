@@ -24,6 +24,12 @@ service cloud.firestore {
                   || (isTutor() && request.auth.uid in resource.data.tutorUids);
       allow write: if false;
 
+      // Certificates are issued by an administrator (server code) and readable by the student and admins.
+      match /certificates/{certId} {
+        allow read: if isAdmin() || (isStudent() && isOwner(uid));
+        allow write: if false;
+      }
+
       // Every enrollment (active AND completed), so earlier levels stay visible.
       match /enrollments/{enrollmentId} {
         allow read: if isAdmin()
@@ -53,6 +59,12 @@ service cloud.firestore {
           allow delete: if false;
         }
       }
+    }
+
+    // Tutor list (created by the createTutor function): admins read it; nobody writes from a browser.
+    match /tutors/{uid} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // Guardian contact for minors: admin only (not even the student or tutor).
@@ -88,18 +100,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // ---------- submissions (student answers; marked by a Cloud Function) ----------
+    // ---------- submissions (student answers; created and marked by the submitTest function) ----------
     match /submissions/{submissionId} {
       allow read: if isAdmin()
                   || (isStudent() && resource.data.studentUid == request.auth.uid)
                   || (isTutor() && get(/databases/$(database)/documents/classes/$(resource.data.classId)).data.tutorUid == request.auth.uid);
 
-      allow create: if isStudent()
-          && request.resource.data.studentUid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['studentUid','testId','classId','answers','submittedAt'])
-          && request.resource.data.answers is map
-          && request.resource.data.submittedAt == request.time
-          && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)/members/$(request.auth.uid)).data.active == true;
+      // Submissions are written only by the submitTest Cloud Function (it marks the test on the server).
+      allow create: if false;
       allow update, delete: if false;
     }
 

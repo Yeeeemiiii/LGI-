@@ -5,7 +5,7 @@ const path = require('node:path');
 const {
   initializeTestEnvironment, assertFails, assertSucceeds,
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, setLogLevel, serverTimestamp } = require('firebase/firestore');
+const { doc, getDoc, setDoc, setLogLevel, serverTimestamp, collection, query, where, getDocs } = require('firebase/firestore');
 
 let env;
 setLogLevel('error');
@@ -52,6 +52,8 @@ beforeEach(async () => {
     await setDoc(doc(db, 'testKeys/t1'), { answers: ['a'] });
     await setDoc(doc(db, 'submissions/s1'), { studentUid: 'stu1', testId: 't2', classId: 'c2', answers: {} });
     await setDoc(doc(db, 'registrations/reg1'), { status: 'pending' });
+    await setDoc(doc(db, 'students/stu1/certificates/e1'), { certNo: 'LGI-2026-000001', firstName: 'Ola', lastName: 'Ade' });
+    await setDoc(doc(db, 'tutors/tutA'), { userId: 'tutor.a', name: 'Tutor A', status: 'active' });
     await setDoc(doc(db, 'counters/students'), { last: 2 });
   });
 });
@@ -102,12 +104,11 @@ test('student reads published tests only of classes they belong to', async () =>
   await assertFails(R(stu2(), 'tests/t2'));         // not a member of c2
   await assertFails(R(stu1(), 'tests/t1'));         // completed class (member inactive)
 });
-test('student submits answers for own class; cannot fake a score or other student', async () => {
+test('nobody can create a submission from a browser (the submitTest function does it)', async () => {
   const ok = { studentUid: 'stu1', testId: 't2', classId: 'c2', answers: { q1: 'a' }, submittedAt: serverTimestamp() };
-  await assertSucceeds(setDoc(doc(stu1(), 'submissions/new1'), ok));
-  await assertFails(setDoc(doc(stu1(), 'submissions/new2'), { ...ok, score: 10 }));
-  await assertFails(setDoc(doc(stu1(), 'submissions/new3'), { ...ok, studentUid: 'stu2' }));
-  await assertFails(setDoc(doc(stu1(), 'submissions/new4'), { ...ok, classId: 'c1' })); // c1 membership is inactive (level completed)
+  await assertFails(setDoc(doc(stu1(), 'submissions/new1'), ok));
+  await assertFails(setDoc(doc(admin(), 'submissions/new2'), ok));
+  await assertFails(setDoc(doc(tutorA(), 'submissions/new3'), ok));
 });
 test('student cannot edit a submission, and reads only own', async () => {
   await assertFails(setDoc(doc(stu1(), 'submissions/s1'), { studentUid: 'stu1', answers: { q1: 'z' } }));
@@ -170,4 +171,46 @@ test('admin can manage classes, tests, registrations; not students directly', as
 // ---- a forged role in the document is not a claim ----
 test('role must come from the token, not from data', async () => {
   await assertFails(setDoc(doc(noRole(), 'registrations/reg2'), { status: 'approved', role: 'admin' }));
+});
+
+// ---- certificates and tutors list ----
+test('certificates: own student and admin read; others and all writes refused', async () => {
+  await assertSucceeds(R(stu1(), 'students/stu1/certificates/e1'));
+  await assertSucceeds(R(admin(), 'students/stu1/certificates/e1'));
+  await assertFails(R(stu2(), 'students/stu1/certificates/e1'));
+  await assertFails(R(tutorB(), 'students/stu1/certificates/e1'));
+  await assertFails(setDoc(doc(stu1(), 'students/stu1/certificates/e9'), { certNo: 'FAKE' }));
+  await assertFails(setDoc(doc(admin(), 'students/stu1/certificates/e9'), { certNo: 'FAKE' }));
+});
+test('tutors list: admin reads, nobody writes from a browser', async () => {
+  await assertSucceeds(R(admin(), 'tutors/tutA'));
+  await assertFails(R(tutorA(), 'tutors/tutA'));
+  await assertFails(R(stu1(), 'tutors/tutA'));
+  await assertFails(setDoc(doc(admin(), 'tutors/tutX'), { name: 'x' }));
+});
+
+// ---- the queries the dashboards really run ----
+test('tutor query: own students (array-contains) and own enrollments work, a foreign tutorUid does not', async () => {
+  await assertSucceeds(getDocs(query(collection(tutorA(), 'students'), where('tutorUids', 'array-contains', 'tutA'))));
+  await assertFails(getDocs(query(collection(tutorA(), 'students'), where('tutorUids', 'array-contains', 'tutB'))));
+  await assertSucceeds(getDocs(query(collection(tutorA(), 'students/stu1/enrollments'), where('tutorUid', '==', 'tutA'))));
+  await assertFails(getDocs(query(collection(tutorA(), 'students/stu1/enrollments'), where('tutorUid', '==', 'tutB'))));
+  await assertFails(getDocs(collection(tutorA(), 'students')));   // no unfiltered list
+});
+test('student query: published tests of an active class work; completed or foreign class does not', async () => {
+  await assertSucceeds(getDocs(query(collection(stu1(), 'tests'), where('classId', '==', 'c2'), where('published', '==', true))));
+  await assertFails(getDocs(query(collection(stu1(), 'tests'), where('classId', '==', 'c1'), where('published', '==', true))));
+  await assertFails(getDocs(query(collection(stu2(), 'tests'), where('classId', '==', 'c2'), where('published', '==', true))));
+});
+test('tutor query: tests of own class work, of another tutor\'s class do not', async () => {
+  await assertSucceeds(getDocs(query(collection(tutorA(), 'tests'), where('classId', '==', 'c2'))));
+  await assertFails(getDocs(query(collection(tutorA(), 'tests'), where('classId', '==', 'c1'))));
+});
+
+test('password setup links: nobody can read or write them from a browser, not even admins', async () => {
+  await assertFails(R(admin(), 'passwordSetups/abc'));
+  await assertFails(R(stu1(), 'passwordSetups/abc'));
+  await assertFails(R(anon(), 'passwordSetups/abc'));
+  await assertFails(setDoc(doc(admin(), 'passwordSetups/abc'), { uid: 'stu1', used: false }));
+  await assertFails(setDoc(doc(anon(), 'passwordSetups/abc'), { uid: 'stu1', used: false }));
 });

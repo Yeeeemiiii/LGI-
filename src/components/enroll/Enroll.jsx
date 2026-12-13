@@ -4,6 +4,8 @@ import Back from '../common/back/Back';
 import './enroll.css';
 import { submitNetlifyForm } from '../../netlifyForm';
 import { trackEvent } from '../../analytics';
+import { httpsCallable } from 'firebase/functions';
+import { portalFunctions } from '../../firebasePortal';
 
 const languages = [
   { id: 'French', flag: '🇫🇷', native: 'Français' },
@@ -37,6 +39,7 @@ const Enroll = () => {
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState('idle');
+  const [trap, setTrap] = useState(''); // hidden spam trap: people leave it empty, simple bots fill it
   const [formData, setFormData] = useState({
     language: '',
     level: '',
@@ -104,6 +107,24 @@ const Enroll = () => {
         fields.guardianConsent = '';
       }
       await submitNetlifyForm('enrolment', fields);
+      // Also put the application into the portal's registrations list (EU system) so LGI can approve it there.
+      // The Netlify submission above is the fallback: if this step fails the team still receives the email.
+      if (portalFunctions) {
+        try {
+          await httpsCallable(portalFunctions, 'submitRegistration')({
+            firstName: formData.firstName, lastName: formData.lastName,
+            ageGroup: isMinor ? 'minor' : 'adult',   // only the age group is sent, never the date of birth
+            email: formData.email, phone: formData.phone,
+            language: formData.language, level: formData.level, schedule: formData.schedule,
+            privacyAccepted: formData.privacyAccepted === 'yes',
+            guardianName: isMinor ? formData.guardianName : '', guardianEmail: isMinor ? formData.guardianEmail : '',
+            guardianConsent: isMinor ? formData.guardianConsent === 'yes' : false,
+            website: trap,
+          });
+        } catch (portalErr) {
+          console.warn('Portal registration was not saved:', portalErr);
+        }
+      }
       trackEvent('enroll_submit', {
         language: formData.language,
         level: formData.level,
@@ -257,6 +278,10 @@ const Enroll = () => {
                       </label>
                     </>
                   )}
+
+                  <div aria-hidden="true" style={{ position: 'absolute', left: '-5000px', height: 0, overflow: 'hidden' }}>
+                    <label>Website <input type="text" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
+                  </div>
 
                   <label style={{ display: 'block', margin: '10px 0' }}>
                     <input type="checkbox" name="privacyAccepted" checked={formData.privacyAccepted === 'yes'} onChange={handleCheck} />{' '}

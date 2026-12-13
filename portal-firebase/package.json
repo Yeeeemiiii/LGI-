@@ -2,7 +2,7 @@
   "name": "lgi-portal-rules",
   "private": true,
   "scripts": {
-    "test": "firebase emulators:exec --only firestore,auth --project demo-lgi-portal \"node --test --test-concurrency=1 test/rules.test.js test/approve.test.js\"",
+    "test": "firebase emulators:exec --only firestore,auth --project demo-lgi-portal \"node --test --test-concurrency=1 test/rules.test.js test/approve.test.js test/ops.test.js test/access.test.js\"",
     "create-user": "node scripts/create-user.js",
     "seed-test": "node scripts/seed-test-data.js"
   },

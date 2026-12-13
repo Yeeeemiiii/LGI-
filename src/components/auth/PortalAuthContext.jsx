@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, reauthenticateWithCredential, EmailAuthProvider, updatePassword } from 'firebase/auth'
 import { portalAuth, portalConfigured } from '../../firebasePortal'
 import { userIdToEmail, emailToUserId, ROLES } from './portalAuth'
 
@@ -37,6 +37,14 @@ export const PortalAuthProvider = ({ children }) => {
     await signInWithEmailAndPassword(portalAuth, email, password)
   }, [])
 
+  // Changing a password needs the current one again, even when signed in.
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    const current = portalAuth && portalAuth.currentUser
+    if (!current) throw new Error('not-signed-in')
+    await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, currentPassword))
+    await updatePassword(current, newPassword)
+  }, [])
+
   const logout = useCallback(() => (portalConfigured ? signOut(portalAuth) : Promise.resolve()), [])
 
   const value = {
@@ -45,7 +53,8 @@ export const PortalAuthProvider = ({ children }) => {
     loading,
     userId: user ? emailToUserId(user.email) : '',
     login,
-    logout
+    logout,
+    changePassword
   }
 
   return <PortalAuthContext.Provider value={value}>{children}</PortalAuthContext.Provider>

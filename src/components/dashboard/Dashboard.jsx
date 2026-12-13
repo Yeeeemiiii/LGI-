@@ -5,22 +5,32 @@ import { usePortalAuth } from '../auth/PortalAuthContext'
 import StudentPanels from './StudentPanels'
 import TutorPanels from './TutorPanels'
 import AdminPanels from './AdminPanels'
+import AccountPanel from './AccountPanel'
 
 // One shell, different menu and content per role (the role comes from the sign-in token).
 const MENUS = {
   student: [
     { id: 'levels', label: 'My Levels', icon: 'fa fa-layer-group' },
     { id: 'grades', label: 'Grades & Feedback', icon: 'fa fa-graduation-cap' },
+    { id: 'tests', label: 'Tests', icon: 'fa fa-pen' },
     { id: 'certificates', label: 'Certificates', icon: 'fa fa-certificate' },
+    { id: 'account', label: 'Account', icon: 'fa fa-user-cog' },
     { id: 'help', label: 'Contact LGI', icon: 'fa fa-paper-plane' },
   ],
   tutor: [
     { id: 'students', label: 'My Students', icon: 'fa fa-users' },
     { id: 'classes', label: 'My Classes', icon: 'fa fa-chalkboard-teacher' },
+    { id: 'tests', label: 'Tests', icon: 'fa fa-pen' },
+    { id: 'account', label: 'Account', icon: 'fa fa-user-cog' },
     { id: 'help', label: 'Contact LGI', icon: 'fa fa-paper-plane' },
   ],
   admin: [
     { id: 'registrations', label: 'Registrations', icon: 'fa fa-user-plus' },
+    { id: 'students', label: 'Students', icon: 'fa fa-users' },
+    { id: 'tutors', label: 'Tutors', icon: 'fa fa-chalkboard-teacher' },
+    { id: 'classes', label: 'Classes', icon: 'fa fa-school' },
+    { id: 'tests', label: 'Tests', icon: 'fa fa-pen' },
+    { id: 'account', label: 'Account', icon: 'fa fa-user-cog' },
   ],
 }
 
@@ -62,9 +72,10 @@ const Dashboard = () => {
 
         <div className="dashboard-content shadow">
           {activeTab === 'help' && <Help />}
-          {role === 'student' && activeTab !== 'help' && <StudentPanels tab={activeTab} uid={user.uid} />}
-          {role === 'tutor' && activeTab !== 'help' && <TutorPanels tab={activeTab} uid={user.uid} />}
-          {role === 'admin' && <AdminPanels tab={activeTab} />}
+          {activeTab === 'account' && <AccountPanel />}
+          {activeTab !== 'help' && activeTab !== 'account' && role === 'student' && <StudentPanels tab={activeTab} uid={user.uid} />}
+          {activeTab !== 'help' && activeTab !== 'account' && role === 'tutor' && <TutorPanels tab={activeTab} uid={user.uid} />}
+          {activeTab !== 'help' && activeTab !== 'account' && role === 'admin' && <AdminPanels tab={activeTab} />}
         </div>
       </div>
     </section>

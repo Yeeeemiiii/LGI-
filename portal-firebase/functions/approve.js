@@ -111,4 +111,4 @@ function makeApprove(admin) {
   };
 }
 
-module.exports = { makeApprove, requireAdmin, AppError, normalise };
+module.exports = { makeApprove, requireAdmin, AppError, normalise, generatePassword, DOMAIN };
