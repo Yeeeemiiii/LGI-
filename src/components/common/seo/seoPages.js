@@ -86,5 +86,19 @@ export const getPageSeo = (pathname) => {
   const key = pathname.length > 1 ? pathname.replace(/\/+$/, "").toLowerCase() : "/";
   if (key.startsWith("/blog/")) return null;
   if (key.startsWith("/certificate/")) return { title: `Certificate | ${BRAND}`, noindex: true, path: "/certificate" };
+  if (key === "/penpals" || key.startsWith("/penpals/")) {
+    const names = {
+      "/penpals/login": "Sign in",
+      "/penpals/find": "Find a penpal",
+      "/penpals/account": "My account",
+      "/penpals/staff": "Staff",
+    };
+    let name = names[key] || "Letters";
+    if (key.startsWith("/penpals/write/")) name = "Write a letter";
+    else if (key.startsWith("/penpals/letter/")) name = "Read a letter";
+    else if (key.startsWith("/penpals/pairing/")) name = "Your penpal";
+    else if (key === "/penpals") name = "Home";
+    return { title: `${name} | LGI Penpals`, noindex: true, path: "/penpals" };
+  }
   return { ...(PAGES[key] || NOT_FOUND), path: key || "/" };
 };

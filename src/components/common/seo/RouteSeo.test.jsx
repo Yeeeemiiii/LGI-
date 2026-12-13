@@ -26,6 +26,13 @@ describe("getPageSeo", () => {
     });
   });
 
+  test("gives penpal pages their own title and keeps them out of search", () => {
+    const page = getPageSeo("/penpals/login");
+    expect(page.title).toBe("Sign in | LGI Penpals");
+    expect(page.noindex).toBe(true);
+    expect(getPageSeo("/penpals/write/abc").title).toMatch(/Write a letter/);
+  });
+
   test("marks unknown paths as noindex", () => {
     const page = getPageSeo("/does-not-exist");
     expect(page.title).toMatch(/Page not found/);
