@@ -8,7 +8,7 @@ const Header = () => {
   const [click, setClick] = useState(false)
   const location = useLocation()
 
-  if (location.pathname === '/login' || location.pathname === '/dashboard' || location.pathname === '/admin-blog' || location.pathname === '/set-password' || location.pathname.startsWith('/certificate/')) {
+  if (location.pathname === '/login' || location.pathname === '/dashboard' || location.pathname === '/admin-blog' || location.pathname === '/set-password' || location.pathname.startsWith('/certificate/') || location.pathname.startsWith('/penpals')) {
     return null;
   }
 

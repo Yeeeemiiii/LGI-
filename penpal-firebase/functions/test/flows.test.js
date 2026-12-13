@@ -243,7 +243,8 @@ test('delivery job delivers only letters whose time has come; test mode is immed
   await db.doc('settings/platform').set({ testMode: true });
   const l2 = (await letters.submitDraft(ctx(), caller(a, 'member'), { draftId: await seedDraft(a, pair, words(40)) })).letterId;
   await letters.lgiReview(ctx(), caller('adm', 'admin'), { letterId: l2, decision: 'approve' });
-  assert.equal((await letters.deliverDue(ctx())).delivered, 1);
+  assert.equal((await db.doc(`letters/${l2}`).get()).data().status, 'delivered'); // delivered at approval, no job needed
+  assert.equal((await letters.deliverDue(ctx())).delivered, 0);
   // pause
   await db.doc('settings/platform').set({ paused: true });
   await rejects(letters.submitDraft(ctx(), caller(a, 'member'), { draftId: await seedDraft(a, pair, words(40)) }), 'failed-precondition');

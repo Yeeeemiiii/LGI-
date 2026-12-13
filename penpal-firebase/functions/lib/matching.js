@@ -68,6 +68,8 @@ async function requestPenpal(ctx, caller, data) {
       tx.update(cand.ref, { status: 'matched', suggestedUid: subjectUid, pairId: pairRef.id });
       tx.set(pairRef, {
         memberUids: [subjectUid, cand.other.uid], language, type: me.role, ageGroup: isMinor(me) ? 'minor' : 'adult', status: 'requested',
+        // schools of both members, so a head teacher can find the pairings of their own students (rules cannot look this up)
+        schoolIds: [me.schoolId, cand.other.schoolId].filter((x, i, a) => x && a.indexOf(x) === i),
         acceptedBy: [], memberProfiles: {}, requestIds: { [subjectUid]: newReq.id, [cand.other.uid]: cand.ref.id },
         createdBy: 'system', createdAt: FieldValue.serverTimestamp(),
       });

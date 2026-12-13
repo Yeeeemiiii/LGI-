@@ -23,6 +23,16 @@ import CertificatePage from './components/dashboard/CertificatePage';
 import SetPassword from './components/auth/SetPassword';
 import { PortalAuthProvider } from './components/auth/PortalAuthContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import PenpalShell from './components/penpals/PenpalShell';
+import PenpalRoute from './components/penpals/PenpalRoute';
+import PenpalLogin from './components/penpals/PenpalLogin';
+import PenpalHome from './components/penpals/PenpalHome';
+import FindPenpal from './components/penpals/FindPenpal';
+import PairingPage from './components/penpals/PairingPage';
+import WriteLetter from './components/penpals/WriteLetter';
+import LetterView from './components/penpals/LetterView';
+import PenpalAccount from './components/penpals/PenpalAccount';
+import StaffHome from './components/penpals/StaffHome';
 import AdminBlog from './components/admin/AdminBlog';
 import SingleBlog from './components/blog/SingleBlog'
 import Feedback from './components/feedback/Feedback'
@@ -84,6 +94,16 @@ const App = () => {
           <Route path='/dashboard' element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path='/certificate/:uid/:id' element={<ProtectedRoute><CertificatePage /></ProtectedRoute>} />
           <Route path='/admin-blog' element={<AdminBlog />} />
+          <Route path='/penpals' element={<PenpalShell />}>
+            <Route path='login' element={<PenpalLogin />} />
+            <Route index element={<PenpalRoute><PenpalHome /></PenpalRoute>} />
+            <Route path='find' element={<PenpalRoute allow={['student', 'member']}><FindPenpal /></PenpalRoute>} />
+            <Route path='pairing/:pairId' element={<PenpalRoute allow={['student', 'member', 'teacher']}><PairingPage /></PenpalRoute>} />
+            <Route path='write/:pairId' element={<PenpalRoute allow={['student', 'member']}><WriteLetter /></PenpalRoute>} />
+            <Route path='letter/:id' element={<PenpalRoute allow={['student', 'member', 'teacher']}><LetterView /></PenpalRoute>} />
+            <Route path='account' element={<PenpalRoute><PenpalAccount /></PenpalRoute>} />
+            <Route path='staff' element={<PenpalRoute allow={['admin', 'reviewer', 'teacher']}><StaffHome /></PenpalRoute>} />
+          </Route>
           {/* You can add more routes for other pages here */}
           {/* <Route path='/about' element={<h1>About Us</h1>} /> */}
 

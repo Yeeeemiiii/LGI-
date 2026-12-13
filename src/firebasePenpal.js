@@ -5,6 +5,7 @@ import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+import { getFunctions } from "firebase/functions";
 
 const penpalConfig = {
   apiKey: process.env.REACT_APP_PENPAL_FIREBASE_API_KEY,
@@ -20,6 +21,7 @@ export const penpalConfigured = Boolean(penpalConfig.apiKey && penpalConfig.proj
 
 let penpalAuth = null;
 let penpalDb = null;
+let penpalFunctions = null;
 
 if (penpalConfigured) {
   // Named app so it never clashes with the default (website) app or the portal app.
@@ -39,6 +41,8 @@ if (penpalConfigured) {
   }
   penpalAuth = getAuth(penpalApp);
   penpalDb = getFirestore(penpalApp);
+  // Cloud Functions run in Frankfurt (europe-west3), next to the EU database.
+  penpalFunctions = getFunctions(penpalApp, "europe-west3");
 }
 
-export { penpalAuth, penpalDb };
+export { penpalAuth, penpalDb, penpalFunctions };

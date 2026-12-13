@@ -44,7 +44,11 @@ service cloud.firestore {
     }
 
     match /pairings/{pairId} {
-      allow read: if hasRole() && (isAdmin() || me() in resource.data.memberUids);
+      allow read: if hasRole() && (
+        isAdmin() || me() in resource.data.memberUids
+        // a head teacher sees pairings that include a student of their own school (to answer for children)
+        || (isTeacher() && mySchool() != '' && 'schoolIds' in resource.data && mySchool() in resource.data.schoolIds)
+      );
       allow write: if false;
     }
 

@@ -55,7 +55,11 @@ async function submitDraft(ctx, caller, data) {
       flags: reviewFlags, rejectionReason: null, teacherReviewedBy: null, approvals: [],
       sentAt: ts(nowMs), deliverAt: null, deliveredAt: null, reported: false,
     };
-    if (route.status === 'in_transit') letter.deliverAt = ts(P.deliverAtMs({ nowMs, settings, testAccount: sender.testAccount === true, rand: ctx.rand }));
+    if (route.status === 'in_transit') {
+      const due = P.deliverAtMs({ nowMs, settings, testAccount: sender.testAccount === true, rand: ctx.rand });
+      letter.deliverAt = ts(due);
+      if (due <= nowMs) { letter.status = 'delivered'; letter.deliveredAt = ts(nowMs); } // test mode: no waiting for the scheduled job
+    }
     tx.set(letterRef, letter);
     tx.delete(draftRef);
     const userUpdate = { recentSends: rate.kept.concat(nowMs) };
@@ -121,16 +125,18 @@ async function lgiReview(ctx, caller, data) {
       audit(tx, ctx.db, { actor: caller.uid, action: 'lgiApprovedFirst', target: letterId, meta: {} });
       return { status: 'lgi_review', approvals: decision.approvals.length };
     }
+    const dueMs = P.deliverAtMs({ nowMs, settings, testAccount: sender.testAccount === true, rand: ctx.rand });
+    const immediate = dueMs <= nowMs; // test mode: deliver now instead of waiting for the scheduled job
     tx.update(ref, {
-      status: 'in_transit', approvals: decision.approvals, lgiReviewedBy: caller.uid, postmarkedAt: ts(nowMs),
-      deliverAt: ts(P.deliverAtMs({ nowMs, settings, testAccount: sender.testAccount === true, rand: ctx.rand })),
+      status: immediate ? 'delivered' : 'in_transit', approvals: decision.approvals, lgiReviewedBy: caller.uid, postmarkedAt: ts(nowMs),
+      deliverAt: ts(dueMs), deliveredAt: immediate ? ts(nowMs) : null,
     });
     const count = (sender.approvedLetterCount || 0) + 1;
     const update = { approvedLetterCount: count };
     if (P.shouldBecomeTrusted(Object.assign({}, sender, { approvedLetterCount: count }), settings)) update.trusted = true;
     tx.update(ctx.db.doc(`users/${l.fromUid}`), update);
     audit(tx, ctx.db, { actor: caller.uid, action: 'lgiApproved', target: letterId, meta: { becameTrusted: update.trusted === true } });
-    return { status: 'in_transit' };
+    return { status: immediate ? 'delivered' : 'in_transit' };
   });
 }
 

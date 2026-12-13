@@ -1,0 +1,25 @@
+/* Design tokens for the penpal platform. Colours come from the existing LGI site (App.css, auth.css, dashboard.css).
+   Keep every colour, font and radius here, so the penpal area can be restyled in one place. */
+.pp {
+  --pp-red: #be3526;          /* postmark, links, danger */
+  --pp-red-dark: #9a2b1f;
+  --pp-green: #469147;        /* stamp, primary buttons */
+  --pp-green-dark: #3b7a3c;
+  --pp-green-soft: rgba(70, 145, 71, 0.1);
+  --pp-page: #f8f8f8;
+  --pp-card: #ffffff;
+  --pp-paper: #fffaf0;        /* letter paper */
+  --pp-line: #eadfc8;         /* ruled lines on letter paper */
+  --pp-text: #333333;
+  --pp-text-soft: #555555;    /* never lighter than this for reading text (contrast) */
+  --pp-border: #dddddd;
+  --pp-radius: 8px;
+  --pp-radius-sm: 5px;
+  --pp-shadow: 0 5px 25px -2px rgba(0, 0, 0, 0.09);
+
+  --pp-font-ui: 'Nunito Sans Variable', 'Nunito Sans', system-ui, sans-serif;
+  /* Handwriting font only for greetings, signatures and postmarks. Falls back to a cursive font until Caveat is installed. */
+  --pp-font-hand: 'Caveat Variable', 'Caveat', 'Segoe Script', 'Bradley Hand', cursive;
+}
+/* Letter text per language: right font, set by the lang attribute on the letter element. */
+.pp [lang='zh-Hans'] { font-family: 'Noto Sans SC Variable', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }

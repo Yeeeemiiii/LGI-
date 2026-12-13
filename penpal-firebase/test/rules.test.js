@@ -44,6 +44,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'schools/schA'), { name: 'School A', approved: true });
     await setDoc(doc(db, 'schools/schB'), { name: 'School B', approved: true });
     await setDoc(doc(db, 'pairings/p1'), { memberUids: ['stuA1', 'stuB1'], language: 'de', status: 'active' });
+    await setDoc(doc(db, 'pairings/p3'), { memberUids: ['stuA1', 'stuB1'], schoolIds: ['schA', 'schB'], language: 'de', status: 'requested' });
     await setDoc(doc(db, 'penpalRequests/rq1'), { from: 'mem1', language: 'fr', status: 'open' });
     // l1: delivered, stuA1 -> stuB1
     await setDoc(doc(db, 'letters/l1'), { pairId: 'p1', fromUid: 'stuA1', toUid: 'stuB1', fromSchoolId: 'schA', body: 'x', status: 'delivered' });
@@ -108,6 +109,13 @@ test('schools: read own school or admin; only admin writes', async () => {
 });
 
 // ---- pairings / requests ----
+test('pairings: a head teacher reads pairings that list their school, and no others', async () => {
+  await assertSucceeds(R(teacherA(), 'pairings/p3'));
+  await assertFails(R(teacherA(), 'pairings/p1')); // no schoolIds on the document
+  await assertFails(R(stuA2(), 'pairings/p3'));
+  await assertFails(setDoc(doc(teacherA(), 'pairings/p3'), { memberUids: [] }));
+});
+
 test('pairings: only members of the pairing and admin; never written by clients', async () => {
   await assertSucceeds(R(stuA1(), 'pairings/p1'));
   await assertSucceeds(R(stuB1(), 'pairings/p1'));
