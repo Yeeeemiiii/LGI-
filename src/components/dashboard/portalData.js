@@ -53,13 +53,16 @@ export async function addRegistration(r) {
     status: 'pending', createdAt: serverTimestamp(),
   }
   if (r.classId) data.classId = r.classId
+  if ((r.contactEmail || '').trim()) data.contactEmail = r.contactEmail.trim()
+  if ((r.contactPhone || '').trim()) data.contactPhone = r.contactPhone.trim()
   if (r.ageGroup === 'minor') data.guardian = { name: r.guardianName.trim(), email: (r.guardianEmail || '').trim(), phone: (r.guardianPhone || '').trim() }
   return addDoc(collection(portalDb, 'registrations'), data)
 }
 
 export const rejectRegistration = (id) => updateDoc(doc(portalDb, 'registrations', id), { status: 'rejected' })
 
-// Server-side: creates the login, student record, enrollment. Returns { userId, password, studentNumber }.
+// Server-side: creates the login, student record, enrollment and e-mails a one-time set-password link.
+// Returns { userId, studentNumber, emailedTo, setupLink (only if no mail went out), mailProblem, validDays }.
 export async function approveRegistration(registrationId) {
   const res = await httpsCallable(portalFunctions, 'approveRegistration')({ registrationId })
   return res.data

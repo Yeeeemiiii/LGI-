@@ -3,7 +3,7 @@ import { getRegistrations, getAllClasses, addRegistration, rejectRegistration, a
 import AccessNotice from './AccessNotice'
 
 const box = { border: '1px solid #ddd', padding: '8px', borderRadius: '5px', outline: 'none' }
-const EMPTY = { firstName: '', lastName: '', ageGroup: 'adult', classId: '', guardianName: '', guardianEmail: '', guardianPhone: '' }
+const EMPTY = { firstName: '', lastName: '', ageGroup: 'adult', classId: '', contactEmail: '', contactPhone: '', guardianName: '', guardianEmail: '', guardianPhone: '' }
 const smallBtn = { width: 'auto', padding: '6px 12px', display: 'inline-block' }
 
 const AdminRegistrations = () => {
@@ -53,6 +53,8 @@ const AdminRegistrations = () => {
     if (f.ageGroup === 'minor' && (!f.guardianName.trim() || !(f.guardianEmail.trim() || f.guardianPhone.trim()))) {
       setFormErr('For under-18s, enter the guardian name and an email or phone.'); return
     }
+    const mail = f.contactEmail.trim()
+    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setFormErr('That e-mail address does not look right.'); return }
     setSaving(true)
     try { await addRegistration(f); setF(EMPTY); await load() } catch (x) { setFormErr('Could not save the registration.') }
     setSaving(false)
@@ -104,6 +106,8 @@ const AdminRegistrations = () => {
           <form onSubmit={add} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '10px 0 20px' }}>
             <input style={{ ...box, flex: '1 1 140px' }} placeholder="First name" value={f.firstName} onChange={set('firstName')} maxLength={60} />
             <input style={{ ...box, flex: '1 1 140px' }} placeholder="Last name" value={f.lastName} onChange={set('lastName')} maxLength={60} />
+            <input style={{ ...box, flex: '1 1 200px' }} type="email" placeholder="E-mail (the link is sent here)" value={f.contactEmail} onChange={set('contactEmail')} maxLength={120} />
+            <input style={{ ...box, flex: '1 1 140px' }} placeholder="Phone (optional)" value={f.contactPhone} onChange={set('contactPhone')} maxLength={40} />
             <select style={box} value={f.ageGroup} onChange={set('ageGroup')}>
               <option value="adult">Adult</option><option value="minor">Under 18</option>
             </select>
