@@ -4,6 +4,12 @@
 # or in any REACT_APP_* variable.
 # Build settings stay as configured in the Netlify UI.
 
+# Netlify's secrets scanner treats the "AIza..." Firebase web API keys below as likely secrets and fails the build.
+# They are public identifiers that ship in the browser bundle anyway (restrict them by HTTP referrer in Google Cloud).
+# So this one file is skipped by the scan. All other files and the build output are still scanned.
+[build.environment]
+  SECRETS_SCAN_OMIT_PATHS = "netlify.toml"
+
 # Live site (lgimpact.org): production penpal project
 [context.production.environment]
   REACT_APP_PENPAL_FIREBASE_API_KEY = "AIzaSyDJnHkGk2t7P9Aho-cPvKhQQnck06KkANM"
