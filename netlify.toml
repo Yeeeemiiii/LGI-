@@ -6,9 +6,9 @@
 
 # Netlify's secrets scanner treats the "AIza..." Firebase web API keys below as likely secrets and fails the build.
 # They are public identifiers that ship in the browser bundle anyway (restrict them by HTTP referrer in Google Cloud).
-# So this one file is skipped by the scan. All other files and the build output are still scanned.
+# So these two files (netlify.toml and the staging-only test console, which holds the same public staging key) are skipped by the scan. All other files and the build output are still scanned.
 [build.environment]
-  SECRETS_SCAN_OMIT_PATHS = "netlify.toml"
+  SECRETS_SCAN_OMIT_PATHS = "netlify.toml,penpal-tools/function-test.html"
 
 # Live site (lgimpact.org): production penpal project
 [context.production.environment]
