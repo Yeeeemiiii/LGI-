@@ -114,25 +114,18 @@
     border-radius: 5px;
 }
 
-.online .box .show {
-    opacity: 0;
-}
-
 .online .box:hover {
     background-color: #1ba415;
     border-radius: 5px;
     cursor: pointer;
 }
 
-.online .box:hover span {
-    color: #1ba415;
+.online .box:hover .img img {
+    filter: brightness(0) invert(1);
 }
 
-.online .box:hover .show {
-    opacity: 1;
-    position: absolute;
-    top: 0;
-    left: 0;
+.online .box:hover span {
+    color: #1ba415;
 }
 
 .online .box h1 {
@@ -648,4 +641,55 @@
 .languages-page .coursesCard {
     margin-top: 0 !important; 
     padding-top: 50px !important; 
+}
+
+.online a.box {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+}
+
+.online a.box:focus-visible {
+    outline: 3px solid #1ba415;
+    outline-offset: 2px;
+}
+
+.online .box:hover .chip {
+    border-color: #fff;
+}
+
+.online .lang-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.online .chip {
+    padding: 4px 12px;
+    border: 1px solid #1ba415;
+    border-radius: 999px;
+    font-size: 14px;
+    color: #1ba415;
+    text-decoration: none;
+    background: #fff;
+}
+
+.online a.chip:hover,
+.online a.chip:focus-visible {
+    background: #1ba415;
+    color: #fff;
+}
+
+.online .chip-soon {
+    border-style: dashed;
+    border-color: #aaa;
+    color: #777;
+}
+
+.online .box:hover .chip-soon {
+    color: #777;
+    background: #fff;
+    padding: 4px 12px;
 }

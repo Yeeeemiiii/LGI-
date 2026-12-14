@@ -1,32 +1,33 @@
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useEffect } from 'react'
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import { COURSE_LANGUAGES } from './languageTabs'
 import "./courses.css"
 import { coursesCard } from '../../dummydata'
 
 const CoursesCard = () => {
     const navigate = useNavigate();
     
-    // 1. State to track the active tab. Defaults to 'German'.
-    const [selectedLanguage, setSelectedLanguage] = useState('German');
+    // The selected language lives in the address (?lang=French) so cards elsewhere can link to a tab.
+    const [params, setParams] = useSearchParams();
+    const location = useLocation();
+    const selectedLanguage = params.get('lang') || 'German';
+    const setSelectedLanguage = (id) => setParams({ lang: id }, { replace: true });
+    const languages = COURSE_LANGUAGES;
 
-    // 2. Define the language tabs available
-    const languages = [
-        { id: 'German', label: '🇩🇪 German' },
-        { id: 'French', label: '🇫🇷 French' },
-        { id: 'Spanish', label: '🇪🇸 Spanish' },
-        { id: 'English', label: '🇬🇧 English' },
-        { id: 'Chinese', label: '🇨🇳 Chinese' },
-        { id: 'Yoruba', label: '🇳🇬 Yoruba' },
-        { id: 'Swahili', label: '🇰🇪 Swahili' },
-        { id: 'Ewe', label: '🇬🇭 Ewe' }
-    ];
+    // When a link points at #course-list, bring the list into view.
+    useEffect(() => {
+        if (location.hash === '#course-list') {
+            const el = document.getElementById('course-list');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, [location.hash, location.search]);
 
     // 3. Filter the courses array based on the selected language tab
     const filteredCourses = coursesCard.filter(course => course.language === selectedLanguage);
 
     return (
         <>
-            <section className="coursesCard">
+            <section className="coursesCard" id="course-list">
                 <div className="container">
                     
                     {/* --- NEW LANGUAGE TABS UI --- */}

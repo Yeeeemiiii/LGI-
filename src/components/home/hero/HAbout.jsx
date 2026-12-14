@@ -73,7 +73,7 @@ const HAbout = () => {
                             {/* Private Classes Card */}
                             <div className="items shadow" style={{ padding: '40px 20px', textAlign: 'center', backgroundColor: '#fff', borderRadius: '8px', borderTop: '4px solid #be3526' }}>
                                 <h2 style={{ fontSize: '22px', fontWeight: '600', color: '#333', marginBottom: '15px' }}>Private Classes</h2>
-                                <h1 style={{ fontSize: '32px', color: 'rgba(70, 145, 71, 1)', marginBottom: '10px' }}>240,000 NGN</h1>
+                                <h1 style={{ fontSize: '32px', color: 'rgba(70, 145, 71, 1)', marginBottom: '10px' }}>250,000 NGN</h1>
                                 <p style={{ color: '#999', fontSize: '16px', marginBottom: '25px' }}>Duration: 3 Months</p>
                                 <button className='outline-btn' onClick={() => navigate('/enroll')} style={{ width: '100%' }}>GET STARTED</button>
                             </div>

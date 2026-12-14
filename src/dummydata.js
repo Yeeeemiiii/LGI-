@@ -72,7 +72,7 @@ export const coursesCard = [
     id: 4,
     language: "German",
     cover: "./images/class-copy.png",
-    coursesName: "A2 Private Group Course",
+    coursesName: "A2 Online Private Course",
     courTeacher: [
       {
         dcover: "./images/LGIF.webp",
@@ -267,35 +267,35 @@ export const coursesCard = [
 
 export const online = [
   {
-    cover: "./images/langg.png",
-    hoverCover: "./images/langb.png",
+    cover: "/images/track-langg.webp",
     courseName: "French (Specialised)",
     course: "Business, Corporate & TEF/TCF",
+    language: "French",
   },
   {
-    cover: "./images/langlearng.png",
-    hoverCover: "./images/langlearnb.png",
+    cover: "/images/track-langlearng.webp",
     courseName: "German (Specialised)",
     course: "Business, Corporate & Goethe Exams",
+    language: "German",
   },
   {
-    cover: "./images/bookg.png",
-    hoverCover: "./images/bookb.png",
+    cover: "/images/track-bookg.webp",
     courseName: "English (Specialised)",
     course: "IELTS Preparatory Classes",
+    language: "English",
   },
   {
-    cover: "./images/classg.png",
-    hoverCover: "./images/classb.png",
+    cover: "/images/track-classg.webp",
     courseName: "Chinese (Specialised)",
     course: "Vacation, Business & Corporate",
+    language: "Chinese",
   },
   {
-    cover: "./images/vocabg.png",
-    hoverCover: "./images/vocabb.png",
+    cover: "/images/track-vocabg.webp",
     courseName: "10+ Languages Available",
-    course: "English, French, German, Yoruba, Hausa, Igbo, Spanish, Portuguese, Swahili, Ewe",
-  }
+    course: "Pick a language to see its levels",
+    languages: ["English", "French", "German", "Yoruba", "Hausa", "Igbo", "Spanish", "Portuguese", "Swahili", "Ewe"],
+  },
 ]
 
 export const team = [
